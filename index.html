@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Club 55 Printer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
+:root{--bg:#f2f4ef;--ink:#202c29;--muted:#5c6a63;--line:#ccd3ca;--accent:#335b47;--button-ink:#fff;--sun:#e7c67d;--wash:#e7ece3;--field:#fafbf8;--brass:#b89a58;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#18221e;--ink:#ecf0e7;--muted:#a8b5ab;--line:#3c4b41;--accent:#bad1ad;--button-ink:#18221e;--sun:#6b5934;--wash:#202e25;--field:#243229;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#18221e;--ink:#ecf0e7;--muted:#a8b5ab;--line:#3c4b41;--accent:#bad1ad;--button-ink:#18221e;--sun:#6b5934;--wash:#202e25;--field:#243229;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'DM Sans',Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}button,a,input,textarea,select{touch-action:manipulation}button{color:inherit}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--brass);outline-offset:5px}button:disabled{cursor:wait;opacity:.65}.page{max-width:1200px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 0}header{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line);padding-bottom:24px}.wordmark{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:2px;font-size:19px}.mark{width:20px;height:37px;flex:none}.header-right{display:flex;align-items:center;gap:32px}.edition,.eyebrow{font-size:12px;letter-spacing:1.8px;font-weight:700;text-transform:uppercase}.language{display:flex;gap:3px}.language button{border:0;background:none;padding:7px 10px;font-size:13px;font-weight:700;border-radius:2px}.language button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.hero{display:grid;grid-template-columns:43% 57%;padding-top:58px;gap:0}.intro{padding-right:45px}.eyebrow{color:var(--accent);margin:0 0 18px}.hero h1{font-size:clamp(45px,5.4vw,67px);line-height:1.04;letter-spacing:-3px;font-weight:500;margin:0 0 25px}.hero h1 em{font-style:normal;color:var(--accent)}.lede{max-width:385px;color:var(--muted);font-size:16px;line-height:1.75;margin:0}.birthday{display:flex;align-items:center;gap:9px;margin-top:25px;font-size:12px;font-weight:600;letter-spacing:.8px;text-transform:uppercase}.birthday span:first-child{height:1px;background:var(--brass);width:28px}.sample-controls{margin-top:48px}.control-label{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;margin:0 0 13px}.samples{border-top:1px solid var(--line)}.sample{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;padding:16px 8px;display:flex;gap:15px;align-items:center}.sample-num{font-size:12px;color:var(--muted);font-family:monospace}.sample-title{display:block;font-size:15px;font-weight:600}.sample-detail{display:block;font-size:13px;color:var(--muted);margin-top:2px}.sample[aria-pressed=true]{background:var(--wash);box-shadow:inset 3px 0 var(--accent)}.sample-indicator{margin-left:auto;width:15px;height:15px;border:1px solid var(--muted);border-radius:50%;flex:none}.sample[aria-pressed=true] .sample-indicator{border:4px solid var(--accent);background:var(--bg)}.actions{display:flex;align-items:center;gap:22px;margin-top:24px}.print-button,.submit-button{border:0;background:var(--accent);color:var(--button-ink);padding:13px 24px;border-radius:3px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:11px}.print-button svg{width:19px;height:19px}.sound{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}.sound input{accent-color:var(--accent);width:16px;height:16px;margin:0}.demo-note{font-size:12px;color:var(--muted);margin-top:16px;max-width:365px}.printer-area{position:relative;min-width:0;padding-top:2px}.stage-label{display:flex;justify-content:center;align-items:center;gap:8px;font-size:11px;letter-spacing:1.8px;font-weight:600;text-transform:uppercase;color:var(--muted)}.status-light{background:#799363;width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 3px #79936318}.stage{--paper-width:300px;position:relative;width:100%;height:990px;margin-top:20px;isolation:isolate}.sunlight{position:absolute;width:420px;height:420px;max-width:100%;border-radius:50%;top:8px;left:50%;transform:translateX(-50%);background:radial-gradient(circle at 37% 30%,var(--sun),transparent 71%);opacity:.65;z-index:-2}.desk-shadow{position:absolute;left:50%;top:245px;width:450px;max-width:96%;height:40px;transform:translateX(-50%);background:#0a100a30;border-radius:50%;filter:blur(15px);z-index:-1}.machine{position:absolute;top:32px;left:50%;transform:translateX(-50%);width:390px;height:237px;max-width:100%;filter:drop-shadow(0 18px 16px #0a100a24)}.machine-back{position:absolute;inset:0 12px 15px;background:linear-gradient(130deg,#40443f 0%,#242723 45%,#161915 100%);border-radius:36px 36px 20px 20px;border:1px solid #535650;box-shadow:inset 0 2px 2px #92978b30}.machine-top{position:absolute;top:3px;left:15px;right:15px;height:122px;border-radius:32px 32px 8px 8px;background:linear-gradient(157deg,#444740 0%,#2d302b 40%,#20231f 95%);border-bottom:2px solid #121410;box-shadow:inset 0 1px 0 #92978b44}.machine-top:after{content:'';position:absolute;inset:8px 7px 13px;border:1px solid #ffffff08;border-radius:27px 27px 7px 7px}.machine-front{position:absolute;left:0;right:0;top:107px;height:130px;border-radius:14px 14px 25px 25px;background:linear-gradient(105deg,#343831,#262923 35%,#191c17 90%);border:1px solid #464a40;box-shadow:inset 0 2px 2px #858a7b20,inset 0 -8px 12px #0005}.machine-front:after{content:'';position:absolute;left:18px;right:18px;bottom:18px;border-bottom:1px solid #ffffff08}.slot{position:absolute;z-index:3;top:106px;left:calc(50% - 163px);width:326px;height:14px;background:#090b08;border:2px solid #161913;border-radius:5px;box-shadow:0 2px 1px #666d5540,inset 0 3px 4px #000}.slot:after{content:'';position:absolute;top:1px;left:5px;right:5px;border-top:1px dashed #a1a29455}.power-led{position:absolute;bottom:35px;right:30px;width:5px;height:5px;border-radius:50%;background:#b6c891;box-shadow:0 0 6px #b6c89166}.badge{position:absolute;z-index:4;top:31px;left:calc(50% - 31px);width:62px;height:33px;padding:0;border-radius:5px;border:1px solid #d6bb77;background:linear-gradient(150deg,#d0b675,#a08243);box-shadow:0 3px 4px #0007,inset 0 1px 1px #f1d99a;color:#353426;transform:rotate(-5deg)}.badge svg{width:49px;height:23px;display:block;margin:auto}.badge:hover{filter:brightness(1.12)}.paper-window{position:absolute;z-index:4;left:50%;top:148px;width:var(--paper-width);height:0;transform:translateX(-50%);overflow:hidden;filter:drop-shadow(2px 8px 8px #12180f20);transform-origin:50% 0;will-change:height,transform}.paper{width:100%;background-color:#fffef6;background-image:repeating-linear-gradient(2deg,#b19b6310 0px,#b19b6300 1px,#b19b6300 4px);position:relative}.paper:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 9px 0 15px -13px #584f33,inset -7px 0 12px -11px #584f33;background:linear-gradient(180deg,#00000016,transparent 30px,transparent 96%,#b49b6012)}#ticket{display:block;width:100%;height:auto;mix-blend-mode:multiply;image-rendering:pixelated}.paper-window:after{content:"";position:absolute;bottom:0;left:0;right:0;height:12px;background:linear-gradient(0deg,#aa986c20,transparent);border-radius:0 0 60% 20%;pointer-events:none}.paper-window.finished .paper{border-radius:0 0 28px 3px / 0 0 5px 2px;overflow:hidden}.paper-window.finished{transform:translate(-50%,21px) rotate(-.6deg);transition:transform .38s ease-out;overflow:visible}.cut-blade{position:absolute;top:146px;left:50%;width:326px;max-width:90%;height:2px;background:#c4c7b3;z-index:5;opacity:0;transform:translateX(-50%)}.cutting .cut-blade{animation:cut .22s ease-in-out}@keyframes cut{0%,100%{opacity:0}50%{opacity:.8;transform:translateX(-50%) scaleX(.95)}}.receipt-access{font-size:12px;color:var(--muted);margin-top:20px}.receipt-access summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.receipt-access pre{white-space:pre-wrap;font:14px/1.6 monospace;max-height:420px;overflow:auto;border-left:2px solid var(--line);padding-left:15px}.lower{border-top:1px solid var(--line);padding-top:62px;display:grid;grid-template-columns:1fr 1fr;gap:85px;padding-bottom:65px}.lower h2{font-weight:500;font-size:36px;line-height:1.15;letter-spacing:-1.2px;margin:0 0 18px}.lower p{color:var(--muted);max-width:420px}.how-list{list-style:none;padding:0;margin:30px 0 0}.how-list li{display:grid;grid-template-columns:35px 1fr;border-top:1px solid var(--line);padding:17px 0;gap:12px}.how-list svg{width:24px;height:24px;margin-top:3px;color:var(--accent)}.how-list strong{font-weight:600;font-size:15px;display:block}.how-list p{font-size:14px;margin:3px 0 0;line-height:1.6}.try-intro{margin-bottom:26px}.phone{max-width:350px;padding:33px 24px 25px;border:5px solid var(--ink);border-radius:32px;position:relative;background:var(--field);box-shadow:6px 8px 0 var(--line)}.phone:before{content:'';position:absolute;width:65px;height:5px;background:var(--ink);border-radius:8px;top:12px;left:calc(50% - 32px)}.phone-top{font-size:12px;letter-spacing:1.8px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:18px;font-weight:700}.phone h3{font-size:23px;line-height:1.2;letter-spacing:-.6px;margin:0 0 9px;font-weight:500}.phone .form-caption{font-size:13px;line-height:1.6;margin:0 0 20px}label.field{display:block;font-size:13px;font-weight:600;margin-top:15px}input[type=text],textarea,select{width:100%;display:block;border:1px solid var(--line);border-radius:3px;background:var(--bg);color:var(--ink);padding:10px 11px;font-size:14px;margin-top:6px}textarea{height:118px;resize:vertical;min-height:100px}select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%237e8b7e' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}.counter{display:block;text-align:right;color:var(--muted);font-size:11px;margin-top:3px}.submit-button{width:100%;margin-top:18px;font-size:14px;padding:12px 8px}.privacy{font-size:11px!important;text-align:center;margin:12px 0 0;line-height:1.5}.form-status{font-size:13px;line-height:1.5;margin:12px 0 0!important;color:var(--accent)!important}.form-status:empty{display:none}footer{display:flex;justify-content:space-between;gap:25px;border-top:1px solid var(--line);padding:27px 0 30px;align-items:center}footer p{font-size:14px;margin:0}footer span{font-size:12px;letter-spacing:1px;color:var(--muted)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(min-width:1300px){.page{padding-inline:30px}}@media(max-width:850px){.hero{grid-template-columns:45% 55%}.intro{padding-right:20px}.hero h1{font-size:49px}.stage{--paper-width:268px}.machine{width:335px}.slot{width:290px;left:calc(50% - 145px)}.lower{gap:45px}.actions{gap:13px}.print-button{padding-inline:17px}.edition{display:none}}
+@media(max-width:650px){.page{padding-block:19px 0}header{padding-bottom:18px}.wordmark{font-size:17px}.header-right{gap:0}.hero{display:flex;flex-direction:column;padding-top:33px}.intro{padding-right:0}.hero h1{font-size:51px;letter-spacing:-2.2px;max-width:390px;margin-bottom:20px}.lede{font-size:15px;max-width:420px}.birthday{margin-top:19px}.sample-controls{margin-top:29px}.sample{padding:12px 10px}.sample-detail{font-size:12px}.actions{justify-content:space-between;gap:16px}.print-button{min-width:159px}.demo-note{max-width:none}.printer-area{margin-top:31px}.stage{--paper-width:276px;margin-top:16px}.machine{width:340px}.slot{width:296px;left:calc(50% - 148px)}.lower{grid-template-columns:1fr;gap:43px;padding-top:36px;padding-bottom:42px}.lower h2{font-size:32px}.phone{margin:0 auto;width:100%;max-width:350px}.try{order:-1}.try-intro{max-width:400px}.how-list{margin-top:24px}footer{display:block;padding-block:23px}footer span{display:block;margin-top:12px}footer p{max-width:320px}.receipt-access{margin-top:16px;margin-bottom:5px}}
+@media(max-width:350px){.stage{--paper-width:246px}.machine{width:300px}.slot{width:265px;left:calc(50% - 132.5px)}.hero h1{font-size:45px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<div class="page">
+  <header>
+    <div class="wordmark"><svg class="mark" viewBox="0 0 22 40" fill="none" aria-hidden="true"><rect x="1" y="1" width="20" height="38" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M4 20h14" stroke="currentColor"/><g fill="currentColor"><circle cx="6" cy="7" r="1.5"/><circle cx="16" cy="7" r="1.5"/><circle cx="11" cy="11" r="1.5"/><circle cx="6" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/><circle cx="6" cy="25" r="1.5"/><circle cx="16" cy="25" r="1.5"/><circle cx="11" cy="29" r="1.5"/><circle cx="6" cy="33" r="1.5"/><circle cx="16" cy="33" r="1.5"/></g></svg>CLUB 55</div>
+    <div class="header-right"><span class="edition" data-i18n="edition">HECHO DE RECUERDOS</span><div class="language" role="group" aria-label="Idioma / Language"><button type="button" id="lang-es" lang="es" aria-pressed="true">ES</button><button type="button" id="lang-en" lang="en" aria-pressed="false">EN</button></div></div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="intro">
+        <p class="eyebrow" data-i18n="eyebrow">55 AÑOS. UN MONTÓN DE HISTORIAS.</p>
+        <h1 id="hero-title" data-i18n="headline">Un poquito de<br>nosotros.<br><em>Cada mañana.</em></h1>
+        <p class="lede" data-i18n="intro">Una pequeña impresora para Papá: cada mañana, el clima de Miami, un recuerdo nuestro y un reto de dominó. En su cumpleaños, también imprimirá los recuerdos de los invitados para abrirlos más adelante. Esto es una simulación para imaginarnos el regalo juntos.</p>
+        <div class="birthday"><span></span><span data-i18n="birthday">PARA PAPÁ · 12 DE DICIEMBRE</span></div>
+        <div class="sample-controls">
+          <p class="control-label" data-i18n="choose">ELIGE UN MOMENTO</p>
+          <div class="samples" role="group" aria-label="Tickets">
+            <button class="sample" id="sample-morning" type="button" data-ticket="morning" aria-pressed="true"><span class="sample-num">01</span><span><span class="sample-title" data-i18n="morning">Mañana normal</span><span class="sample-detail" data-i18n="morningDetail">Café, recuerdos y una ficha por jugar.</span></span><span class="sample-indicator" aria-hidden="true"></span></button>
+            <button class="sample" id="sample-party" type="button" data-ticket="party" aria-pressed="false"><span class="sample-num">02</span><span><span class="sample-title" data-i18n="party">Fiesta: recuerdo sellado</span><span class="sample-detail" data-i18n="partyDetail">Una historia de hoy, para otro día.</span></span><span class="sample-indicator" aria-hidden="true"></span></button>
+            <button class="sample" id="sample-opening" type="button" data-ticket="opening" aria-pressed="false"><span class="sample-num">03</span><span><span class="sample-title" data-i18n="opening">Día de apertura</span><span class="sample-detail" data-i18n="openingDetail">El sobre #12 tiene algo que contarte.</span></span><span class="sample-indicator" aria-hidden="true"></span></button>
+          </div>
+          <div class="actions"><button class="print-button" id="print" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z"/><path d="M17 11h1"/></svg><span data-i18n="print">Imprimir</span></button><label class="sound" for="sound"><input type="checkbox" id="sound"><span data-i18n="sound">Sonido</span></label></div>
+          <p class="demo-note" data-i18n="simulation">Demo interactiva · Clima y recuerdos de ejemplo.</p>
+          <details class="receipt-access"><summary data-i18n="readTicket">Leer el ticket en texto</summary><pre id="ticket-transcript"></pre></details>
+        </div>
+      </div>
+      <div class="printer-area" id="printer-area">
+        <div class="stage-label" role="status" aria-live="polite"><span class="status-light"></span><span id="printer-status">EN EL ESCRITORIO DE PAPÁ</span></div>
+        <div class="stage" id="stage">
+          <div class="sunlight"></div><div class="desk-shadow"></div>
+          <div class="machine" role="group" aria-label="Impresora virtual / Virtual printer"><div class="machine-back"></div><div class="machine-top"></div><div class="machine-front"><span class="power-led"></span></div><div class="slot"></div><button class="badge" id="badge" type="button" aria-label="Tocar la ficha para imprimir"><svg viewBox="0 0 60 28" fill="currentColor" aria-hidden="true"><path d="M30 3v22" stroke="currentColor" stroke-width=".8"/><circle cx="9" cy="7" r="2"/><circle cx="22" cy="7" r="2"/><circle cx="15.5" cy="14" r="2"/><circle cx="9" cy="21" r="2"/><circle cx="22" cy="21" r="2"/><circle cx="38" cy="7" r="2"/><circle cx="51" cy="7" r="2"/><circle cx="44.5" cy="14" r="2"/><circle cx="38" cy="21" r="2"/><circle cx="51" cy="21" r="2"/></svg></button></div>
+          <div class="paper-window" id="paper-window"><div class="paper"><canvas id="ticket" width="576" height="1400" role="img" aria-label="Ticket de Club 55. Versión accesible en Leer el ticket en texto."></canvas></div></div><div class="cut-blade"></div>
+        </div>
+      </div>
+    </section>
+    <section class="lower">
+      <div class="how"><p class="eyebrow" data-i18n="smallRitual">UN PEQUEÑO RITUAL</p><h2 data-i18n="how">Así funcionaría.</h2><p data-i18n="howIntro">Un regalo que no se acaba el día del cumpleaños.</p>
+        <ul class="how-list">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 16h20M5 16v6m14-6v6M6 5h12v11H6zM9 8h6"/></svg><div><strong data-i18n="how1">En su escritorio, cerquita.</strong><p data-i18n="how1b">Una impresora pequeña, lista junto al café.</p></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><div><strong data-i18n="how2">Cada mañana, a las 7.</strong><p data-i18n="how2b">Sale su despacho diario. O toca la ficha de arriba para imprimir.</p></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 4h18v13H9l-6 4zM7 8h10M7 12h7"/></svg><div><strong data-i18n="how3">Los recuerdos los ponemos nosotros.</strong><p data-i18n="how3b">Por un enlace, un QR en la fiesta o WhatsApp. Desde donde estemos.</p></div></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4zM8 7h8M8 11h6"/></svg><div><strong data-i18n="how4">El papel se guarda. La historia también.</strong><p data-i18n="how4b">Cada ticket queda guardado en línea para volver a leerlo.</p></div></li>
+        </ul>
+      </div>
+      <div class="try"><div class="try-intro"><p class="eyebrow" data-i18n="yourTurn">AHORA TE TOCA</p><h2 data-i18n="tryTitle">Deja un recuerdo.</h2><p data-i18n="tryIntro">Así se vería en tu teléfono al escanear el QR de la fiesta. Pruébalo y mira qué sale de la impresora.</p></div>
+        <form class="phone" id="memory-form"><div class="phone-top" data-i18n="phoneTop">CLUB 55 / LA FIESTA</div><h3 data-i18n="phoneTitle">¿Te acuerdas, Papá?</h3><p class="form-caption" data-i18n="phoneCaption">Una anécdota, un gracias, algo que siempre te hace sonreír.</p><label class="field" for="guest-name" data-i18n="name">Tu nombre</label><input id="guest-name" type="text" maxlength="50" required autocomplete="name" placeholder="Ej. Tía Mariela"><label class="field" for="guest-memory" data-i18n="memory">Tu recuerdo</label><textarea id="guest-memory" maxlength="280" required placeholder="Nunca se me olvida aquella vez que…" aria-describedby="char-count"></textarea><span class="counter" id="char-count">0 / 280</span><label class="field" for="guest-language" data-i18n="ticketLanguage">Idioma del ticket</label><select id="guest-language"><option value="es">Español</option><option value="en">English</option></select><button class="submit-button" id="submit-memory" type="submit" data-i18n="submit">Imprimir mi recuerdo</button><p class="privacy" data-i18n="privacy">Solo una simulación. Nada se envía ni se guarda.</p><p class="form-status" id="form-status" role="status" aria-live="polite"></p></form>
+      </div>
+    </section>
+  </main>
+  <footer><p data-i18n="closing">¿Qué les parece? Respondan en el chat de hermanos.</p><span data-i18n="footer">HECHO PARA PAPÁ. ENTRE TODOS.</span></footer>
+</div>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const es = {};
+  document.querySelectorAll('[data-i18n]').forEach(el => es[el.dataset.i18n] = el.innerHTML);
+  const en = {edition:'MADE OF MEMORIES',eyebrow:'55 YEARS. SO MANY STORIES.',headline:'A little bit<br>of us.<br><em>Every morning.</em>',intro:'A little printer for Dad: every morning, Miami weather, a memory from us, and a domino puzzle. On his birthday, it will also print memories from guests to open later. This is a simulation so we can picture the gift together.',birthday:'FOR DAD · DECEMBER 12',choose:'CHOOSE A MOMENT',morning:'Regular morning',morningDetail:'Coffee, memories, and a tile to play.',party:'Party: sealed memory',partyDetail:'A story from today, for another day.',opening:'Opening day',openingDetail:'Envelope #12 has a story for you.',print:'Print',sound:'Sound',simulation:'Interactive demo · Sample weather and memories.',readTicket:'Read the ticket as text',smallRitual:'A LITTLE DAILY RITUAL',how:'How it would work.',howIntro:'A gift that lasts beyond his birthday.',how1:'On his desk, close by.',how1b:'A little printer, ready beside his coffee.',how2:'Every morning, at 7.',how2b:'His daily dispatch prints. Or he taps the tile on top to print.',how3:'We bring the memories.',how3b:'Through a link, a QR at the party, or WhatsApp. Wherever we are.',how4:'Keep the paper. Keep the story.',how4b:'Every ticket is also saved online to read again.',yourTurn:'YOUR TURN',tryTitle:'Leave a memory.',tryIntro:'This is what guests would see on their phone after scanning the party QR. Try it and see what comes out of the printer.',phoneTop:'CLUB 55 / THE PARTY',phoneTitle:'Remember this, Dad?',phoneCaption:'A story, a thank you, something that always makes you smile.',name:'Your name',memory:'Your memory',ticketLanguage:'Ticket language',submit:'Print my memory',privacy:'Just a simulation. Nothing is sent or saved.',closing:'What do you think? Reply in the siblings’ chat.',footer:'MADE FOR DAD. BY ALL OF US.'};
+  let lang='es', selected='morning', custom=null, printToken=0, audioContext=null, printing=false, currentHeight=0;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const canvas=$('ticket'), paperWindow=$('paper-window'), stage=$('stage');
+  const statusText = () => lang==='es' ? (printing?'IMPRIMIENDO UN RECUERDO…':'EN EL ESCRITORIO DE PAPÁ') : (printing?'PRINTING A MEMORY…':'ON DAD’S DESK');
+  function setLanguage(next){
+    lang=next; document.documentElement.lang=lang;
+    document.querySelectorAll('[data-i18n]').forEach(el=>el.innerHTML=(lang==='es'?es:en)[el.dataset.i18n]);
+    $('lang-es').setAttribute('aria-pressed',lang==='es');$('lang-en').setAttribute('aria-pressed',lang==='en');
+    $('guest-name').placeholder=lang==='es'?'Ej. Tía Mariela':'E.g. Aunt Mariela';
+    $('guest-memory').placeholder=lang==='es'?'Nunca se me olvida aquella vez que…':'I’ll never forget the time we…';
+    $('guest-language').value=lang;
+    $('badge').setAttribute('aria-label',lang==='es'?'Tocar la ficha para imprimir':'Tap the tile to print');
+    canvas.setAttribute('aria-label',lang==='es'?'Ticket de Club 55. Versión accesible en Leer el ticket en texto.':'Club 55 ticket. Accessible version under Read the ticket as text.');
+    $('form-status').textContent=''; printTicket();
+  }
+  // All ticket ink is thresholded at the end. The illustration uses Atkinson error diffusion.
+  function atkinson(ctx,w,h){
+    const data=ctx.getImageData(0,0,w,h), pixels=data.data, gray=new Float32Array(w*h);
+    for(let i=0;i<gray.length;i++)gray[i]=.299*pixels[i*4]+.587*pixels[i*4+1]+.114*pixels[i*4+2];
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x, old=gray[i], value=old<140?0:255, error=(old-value)/8;
+      for(const [dx,dy] of [[1,0],[2,0],[-1,1],[0,1],[1,1],[0,2]])if(x+dx>=0&&x+dx<w&&y+dy<h)gray[(y+dy)*w+x+dx]+=error;
+      pixels[i*4]=pixels[i*4+1]=pixels[i*4+2]=value;pixels[i*4+3]=255;
+    }ctx.putImageData(data,0,0);
+  }
+  function palmIllustration(){
+    const art=document.createElement('canvas');art.width=208;art.height=100;const c=art.getContext('2d');
+    c.fillStyle='#fff';c.fillRect(0,0,208,100);
+    const sun=c.createRadialGradient(133,37,3,133,37,38);sun.addColorStop(0,'#999');sun.addColorStop(1,'#eee');c.fillStyle=sun;c.beginPath();c.arc(133,37,34,0,Math.PI*2);c.fill();
+    c.strokeStyle='#222';c.lineWidth=5;c.beginPath();c.moveTo(84,91);c.quadraticCurveTo(99,65,92,33);c.stroke();
+    c.lineWidth=2;
+    for(const [x,y] of [[46,49],[51,20],[79,9],[123,15],[139,37],[123,57]]){
+      c.beginPath();c.moveTo(92,33);c.quadraticCurveTo((92+x)/2,Math.min(y,33)-19,x,y);c.quadraticCurveTo((92+x)/2,Math.min(y,33)+1,92,33);c.fillStyle='#343434';c.fill();
+    }
+    c.lineWidth=1;for(let i=0;i<4;i++){c.beginPath();c.moveTo(19+i*7,87+i*3);c.bezierCurveTo(75,77+i*3,132,96+i*3,191-i*7,82+i*3);c.stroke();}
+    atkinson(c,208,100);return art;
+  }
+  function tile(ctx,a,b,x,y,w=70){
+    const h=w*.52;ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.strokeRect(x,y,w,h);ctx.beginPath();ctx.moveTo(x+w/2,y+3);ctx.lineTo(x+w/2,y+h-3);ctx.stroke();
+    const patterns=[[],[[1,1]],[[0,0],[2,2]],[[0,0],[1,1],[2,2]],[[0,0],[2,0],[0,2],[2,2]],[[0,0],[2,0],[1,1],[0,2],[2,2]],[[0,0],[2,0],[0,1],[2,1],[0,2],[2,2]]];
+    [a,b].forEach((n,half)=>patterns[n].forEach(([dx,dy])=>{ctx.beginPath();ctx.arc(x+half*w/2+w*.135+dx*w*.115,y+h*.22+dy*h*.28,2.5,0,Math.PI*2);ctx.fill();}));
+  }
+  function decorativeQR(ctx,x,y){
+    const n=25,s=3;ctx.fillStyle='#000';
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+      const finder=(c<8&&r<8)||(c>16&&r<8)||(c<8&&r>16);
+      if(!finder&&((r*17+c*13+r*c*7)%11)<5)ctx.fillRect(x+c*s,y+r*s,s,s);
+    }
+    for(const [dx,dy] of [[0,0],[18,0],[0,18]]){ctx.fillRect(x+dx*s,y+dy*s,7*s,7*s);ctx.fillStyle='#fff';ctx.fillRect(x+(dx+1)*s,y+(dy+1)*s,5*s,5*s);ctx.fillStyle='#000';ctx.fillRect(x+(dx+2)*s,y+(dy+2)*s,3*s,3*s);}
+  }
+  function renderTicket(){
+    const ticketLang=custom&&selected==='party'?custom.lang:lang, spanish=ticketLang==='es';
+    const tr=(s,e)=>spanish?s:e;const scratch=document.createElement('canvas');scratch.width=576;scratch.height=2600;const c=scratch.getContext('2d',{willReadFrequently:true});
+    c.fillStyle='#fff';c.fillRect(0,0,576,2600);c.fillStyle='#000';c.textBaseline='top';let y=35;const transcript=[];
+    const font=(size=23,bold=false)=>{c.font=`${bold?'bold ':''}${size}px ${bold?'"Barlow Condensed", "Arial Narrow", sans-serif':'"Courier New", monospace'}`;};
+    function center(text,size=23,bold=false){font(size,bold);while(c.measureText(text).width>506&&size>14){font(--size,bold);}c.textAlign='center';c.fillText(text,288,y);transcript.push(text);y+=size+12;c.textAlign='left';}
+    function line(text,size=23,bold=false){font(size,bold);c.fillText(text,35,y);transcript.push(text);y+=size+10;}
+    function wrap(text,size=24){
+      font(size);const max=506;
+      for(const paragraph of text.split('\n')){
+        let row='';
+        for(const word of paragraph.split(/\s+/).filter(Boolean)){
+          const candidate=row?(row+' '+word):word;
+          if(c.measureText(candidate).width<=max){row=candidate;continue;}
+          if(row){line(row,size);row='';}
+          for(const character of word){
+            if(c.measureText(row+character).width>max){line(row,size);row='';}
+            row+=character;
+          }
+        }
+        if(row)line(row,size);
+      }
+    }
+    function rule(){y+=9;c.fillStyle='#000';for(let x=35;x<541;x+=12)c.fillRect(x,y,7,2);y+=23;}
+    function heading(text){line(text,27,true);y+=3;}
+    // A hand-built 5×7 bitmap crest, framed by double-five dominoes.
+    tile(c,5,5,41,y+9,74);tile(c,5,5,461,y+9,74);
+    const glyphs={C:['01111','11000','11000','11000','11000','11000','01111'],L:['11000','11000','11000','11000','11000','11000','11111'],U:['11011','11011','11011','11011','11011','11011','01110'],B:['11110','11011','11011','11110','11011','11011','11110'],'5':['11111','11000','11000','11110','00011','00011','11110']};
+    let crestX=151;
+    for(const letter of 'CLUB 55'){
+      if(letter===' '){crestX+=21;continue;}
+      glyphs[letter].forEach((row,r)=>[...row].forEach((bit,col)=>{if(bit==='1')c.fillRect(crestX+col*7,y+r*7,7,7);}));
+      crestX+=42;
+    }
+    transcript.push('CLUB 55');y+=73;
+    center(tr('DESPACHO DIARIO','DAILY DISPATCH'),25,true);
+    transcript[0]=tr('CLUB 55 · DESPACHO DIARIO','CLUB 55 · DAILY DISPATCH');
+    c.drawImage(palmIllustration(),184,y);y+=111;
+    center(tr('UN POQUITO DE NOSOTROS, PARA TI.','A LITTLE BIT OF US, FOR YOU.'),19);
+    rule();
+    if(selected==='party'){
+      center(tr('12 DE DICIEMBRE · LOS 55 DE PAPÁ','DECEMBER 12 · DAD TURNS 55'),23,true);y+=10;
+      center(tr('ABRIR EL 3 DE ENERO','OPEN ON JAN 3'),47,true);
+      center(tr('Sobre #12','Envelope #12'),31,true);
+      rule();
+      const name=custom?custom.name:tr('Tía Mariela','Aunt Mariela');
+      const memory=custom?custom.memory:tr('Todavía me acuerdo de esas tardes de dominó: decías «una más» y se nos hacía de noche. Que nunca nos falte otra partida contigo.','I still remember those afternoons playing dominoes: you’d say “one more” and suddenly it was dark. Here’s to always having another game with you.');
+      wrap(tr('De: ','From: ')+name+tr(' (ejemplo)',' (example)'),24);y+=13;wrap(memory,25);
+      rule();wrap(tr('Dobla este recuerdo y guárdalo en el sobre #12. Papá lo abrirá el 3 de enero.','Fold this memory and tuck it into envelope #12. Dad will open it on January 3.'),23);y+=23;
+      line(tr('Una nota a mano:','A handwritten note:'),23);y+=32;c.fillRect(35,y,506,1);y+=54;c.fillRect(35,y,506,1);y+=32;rule();
+      center(tr('RECUERDO SELLADO · HECHO CON CARIÑO','SEALED MEMORY · MADE WITH LOVE'),20);
+      center('Sobre #12 · club55'.replace('Sobre',tr('Sobre','Envelope')),20);
+    }else{
+      center(tr('Sábado, 3 de enero de 2027','Saturday, January 3, 2027'),22);
+      center(tr('7:00 a. m.','7:00 a.m.'),22);
+      transcript.splice(transcript.length-2,2,tr('Sábado, 3 de enero de 2027 · 7:00 a. m.','Saturday, January 3, 2027 · 7:00 a.m.'));
+      rule();heading(tr('EL DÍA EN MIAMI','TODAY IN MIAMI'));
+      line(tr('Miami · Soleado · 79°F / 64°F','Miami · Sunny · 79°F / 64°F'),23);line(tr('Brisa del este','Easterly breeze'),23);
+      transcript.splice(transcript.length-2,2,tr('Miami · Soleado · 79°F / 64°F · Brisa del este','Miami · Sunny · 79°F / 64°F · Easterly breeze'));
+      rule();
+      if(selected==='opening'){
+        heading(tr('HOY HAY ALGO PARA TI','SOMETHING FOR YOU TODAY'));
+        wrap(tr('Hoy toca abrir el sobre #12','Today it’s time to open envelope #12'),29);
+        y+=12;wrap(tr('Un recuerdo de Tía Mariela (ejemplo) te está esperando. Busca el sobre, sirve un café y abre un pedacito de la fiesta.','A memory from Aunt Mariela (example) is waiting. Find the envelope, pour a coffee, and open a little piece of the party.'),24);
+      }else{
+        heading(tr('EL RECUERDO DE HOY','TODAY’S MEMORY'));
+        line(tr('De Tío Carlos (ejemplo)','From Uncle Carlos (example)'),23);y+=10;
+        wrap(tr('Maracaibo, 1989. Tu papá te prestó el carro para ir a la playa y volviste con el parachoques amarrado con una cuerda. Nunca le dijiste. Ya prescribió. Feliz 55, hermano.','Maracaibo, 1989. Your dad lent you the car to go to the beach, and you came back with the bumper tied on with a rope. You never told him. The statute of limitations has expired. Happy 55th, brother.'),24);
+      }
+      rule();heading(tr('Contando seises','Counting sixes'));
+      line(tr('En la mesa ya salieron:','Already played on the table:'),23);
+      [[6,6],[6,4],[6,1]].forEach(([a,b],i)=>tile(c,a,b,35+i*94,y,78));y+=55;transcript.push('[6|6] [6|4] [6|1].');
+      font(23);c.fillText(tr('En tu mano tienes','In your hand'),35,y+10);tile(c,6,2,335,y,78);y+=58;transcript.push(tr('En tu mano tienes [6|2].','In your hand you have [6|2].'));
+      wrap(tr('¿Cuántas fichas con seis quedan en manos de los demás?','How many tiles with a six are left in the other players’ hands?'),24);
+      rule();
+      center(tr('Recuerdo 7 de 40 · Ticket 23 · club55','Memory 7 of 40 · Ticket 23 · club55'),20);
+      decorativeQR(c,35,y+4);font(20);c.fillText(tr('Responder con nota','Reply with a'),132,y+8);c.fillText(tr('de voz','voice note'),132,y+34);font(15);c.fillText(tr('QR ilustrativo · demo','Illustrative QR · demo'),132,y+62);y+=94;
+      transcript.push(tr('Responder con nota de voz (QR decorativo)','Reply with a voice note (decorative QR)'));
+      rule();const answer=tr('Respuesta: 3 → [6|0] [6|3] [6|5]','Answer: 3 → [6|0] [6|3] [6|5]');
+      c.save();c.translate(288,y+25);c.rotate(Math.PI);font(21);c.textAlign='center';c.fillText(answer,0,0);c.restore();y+=52;transcript.push(answer);
+    }
+    y+=24;canvas.height=y;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(scratch,0,0,576,y,0,0,576,y);
+    const image=ctx.getImageData(0,0,576,y), data=image.data;for(let i=0;i<data.length;i+=4){const bit=data[i]<150?0:255;data[i]=data[i+1]=data[i+2]=bit;data[i+3]=255;}ctx.putImageData(image,0,0);
+    canvas.lang=ticketLang;$('ticket-transcript').lang=ticketLang;$('ticket-transcript').textContent=transcript.join('\n');
+  }
+  function prepareAudio(){if(!$('sound').checked)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioContext)audioContext=new AC();if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});}catch(_){$('sound').checked=false;}}
+  function noise(duration=.025,cut=false){if(!$('sound').checked||!audioContext||audioContext.state!=='running')return;try{const rate=audioContext.sampleRate,buffer=audioContext.createBuffer(1,Math.ceil(rate*duration),rate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1);const source=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();source.buffer=buffer;filter.type='bandpass';filter.frequency.value=cut?650:1800;filter.Q.value=.8;gain.gain.setValueAtTime(cut?.08:.035,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);source.connect(filter).connect(gain).connect(audioContext.destination);source.start();source.stop(audioContext.currentTime+duration);}catch(_){} }
+  function updateStage(){const full=canvas.height*paperWindow.getBoundingClientRect().width/576;stage.style.height=(full+210)+'px';if(!printing){paperWindow.style.height=full+'px';}return full;}
+  async function printTicket(){
+    const token=++printToken;printing=true;stage.classList.remove('cutting');paperWindow.classList.remove('finished');paperWindow.style.height='0px';
+    renderTicket();let full=updateStage();currentHeight=0;$('printer-status').textContent=statusText();$('print').setAttribute('aria-busy','true');
+    document.querySelectorAll('[data-ticket]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.ticket===selected));
+    if(!reduced.matches){
+      const step=24;const delay=45;let fed=0;
+      await new Promise(resolve=>setTimeout(resolve,240));
+      while(fed<canvas.height){
+        if(token!==printToken)return;
+        if(reduced.matches)break;
+        fed=Math.min(canvas.height,fed+step);full=canvas.height*paperWindow.getBoundingClientRect().width/576;currentHeight=fed/canvas.height*full;paperWindow.style.height=currentHeight+'px';noise();
+        await new Promise(resolve=>setTimeout(resolve,delay));
+      }
+      if(token!==printToken)return;
+      stage.classList.add('cutting');noise(.14,true);await new Promise(resolve=>setTimeout(resolve,reduced.matches?0:190));
+    }
+    if(token!==printToken)return;
+    printing=false;updateStage();paperWindow.classList.add('finished');$('print').removeAttribute('aria-busy');$('printer-status').textContent=lang==='es'?'TU RECUERDO ESTÁ LISTO':'YOUR MEMORY IS READY';
+  }
+  $('lang-es').addEventListener('click',()=>setLanguage('es'));$('lang-en').addEventListener('click',()=>setLanguage('en'));
+  document.querySelectorAll('[data-ticket]').forEach(button=>button.addEventListener('click',()=>{selected=button.dataset.ticket;custom=null;prepareAudio();printTicket();}));
+  $('print').addEventListener('click',()=>{prepareAudio();printTicket();});$('badge').addEventListener('click',()=>{prepareAudio();printTicket();});$('sound').addEventListener('change',prepareAudio);
+  $('guest-memory').addEventListener('input',()=>{$('char-count').textContent=`${$('guest-memory').value.length} / 280`;$('guest-memory').setCustomValidity('');});
+  $('guest-name').addEventListener('input',()=>$('guest-name').setCustomValidity(''));
+  $('memory-form').addEventListener('submit',event=>{
+    event.preventDefault();const name=$('guest-name').value.trim(),memory=$('guest-memory').value.trim();
+    for(const [id,value] of [['guest-name',name],['guest-memory',memory]])if(!value){$(id).setCustomValidity(lang==='es'?'Escribe algo para continuar.':'Please enter something to continue.');$(id).reportValidity();return;}
+    custom={name,memory,lang:$('guest-language').value};selected='party';prepareAudio();printTicket();
+    $('form-status').textContent=lang==='es'?'Tu recuerdo está saliendo de la impresora. Solo tú puedes verlo en esta demo.':'Your memory is coming out of the printer. Only you can see it in this demo.';
+    $('printer-area').scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});
+  });
+  window.addEventListener('resize',()=>{updateStage();});
+  document.documentElement.lang='es';
+  // Wait briefly for optional fonts, but always show a usable receipt if they are offline.
+  const fonts=document.fonts?Promise.all([document.fonts.load('700 61px "Barlow Condensed"'),document.fonts.load('400 16px "DM Sans"')]).catch(()=>{}):Promise.resolve();
+  if(reduced.matches)printTicket();
+  else Promise.race([fonts,new Promise(resolve=>setTimeout(resolve,650))]).then(()=>{if(printToken===0)printTicket();});
+})();
+</script>
+
+</body>
+</html>
