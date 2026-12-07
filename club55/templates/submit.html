@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Club 55 · Regalo personalizado para Daniel</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+:root{--bg:#f2f4ef;--ink:#202c29;--muted:#5c6a63;--line:#ccd3ca;--accent:#335b47;--button-ink:#fff;--wash:#e7ece3;--field:#fafbf8;--brass:#b89a58;--err:#9c2f2f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'DM Sans',system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.page{max-width:1040px;margin:0 auto;padding:24px 18px 64px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:30px}
+.wordmark{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:2px;font-size:18px}
+.mark{width:18px;height:34px;flex:none}
+.lang{display:flex;gap:4px}
+.lang button{border:0;background:none;padding:6px 10px;font-size:13px;font-weight:700;border-radius:4px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.eyebrow{font-size:12px;letter-spacing:1.6px;font-weight:700;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-1.2px;font-weight:600;margin:0 0 12px}
+.lede{color:var(--muted);max-width:580px;margin:0 0 28px;font-size:16px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:24px}
+label.field{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
+label.field:first-child{margin-top:0}
+.hint{font-size:12.5px;color:var(--muted);font-weight:400}
+input[type=text],input[type=date],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px}
+textarea{min-height:118px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.row2{grid-template-columns:1fr}}
+.counter{display:block;text-align:right;font-size:12px;color:var(--muted);margin-top:4px}
+.file-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;background:#fff}
+.file-box input{font-size:13px;max-width:100%}
+details.extras{margin-top:18px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 14px}
+details.extras summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
+details.extras summary::-webkit-details-marker{display:none}
+details.extras summary::after{content:'▾';font-size:14px;transition:transform .15s ease}
+details.extras[open] summary::after{transform:rotate(180deg)}
+details.extras .extras-body{margin-top:12px;padding-top:12px;border-top:1px solid var(--wash)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.btn{border:0;border-radius:8px;padding:12px 18px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:var(--accent);color:var(--button-ink);flex:1;min-width:180px}
+.btn-secondary{background:var(--wash);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.6;cursor:wait}
+.status-msg{margin-top:12px;font-size:14px;min-height:20px}
+.status-msg.err{color:var(--err)}
+.preview-panel{position:sticky;top:20px;text-align:center}
+.preview-panel h2{font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.receipt-frame{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px;box-shadow:0 10px 28px rgba(32,44,41,.1);display:inline-block;max-width:100%}
+.receipt-frame img{display:block;width:100%;max-width:340px;height:auto;image-rendering:pixelated}
+.preview-caption{font-size:13px;color:var(--muted);margin-top:10px}
+.done-box{text-align:center;padding:16px 6px}
+.done-box h2{margin:0 0 8px;color:var(--accent)}
+.done-box p{color:var(--muted);margin:0 0 18px}
+.hidden{display:none!important}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--muted)}
+footer a{color:var(--accent);text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="wordmark">
+      <svg class="mark" viewBox="0 0 22 40" fill="none" aria-hidden="true"><rect x="1" y="1" width="20" height="38" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M4 20h14" stroke="currentColor"/><g fill="currentColor"><circle cx="6" cy="7" r="1.5"/><circle cx="16" cy="7" r="1.5"/><circle cx="11" cy="11" r="1.5"/><circle cx="6" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/><circle cx="6" cy="25" r="1.5"/><circle cx="16" cy="25" r="1.5"/><circle cx="11" cy="29" r="1.5"/><circle cx="6" cy="33" r="1.5"/><circle cx="16" cy="33" r="1.5"/></g></svg>
+      CLUB 55
+    </div>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button type="button" id="btn-es" aria-pressed="true">ES</button>
+      <button type="button" id="btn-en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <p class="eyebrow" data-t="eyebrow">55 AÑOS DE DANIEL · REGALO PERSONALIZADO</p>
+  <h1 data-t="title">Déjale un mensajito a Daniel.</h1>
+  <p class="lede" data-t="lede">Le estamos armando un regalo personalizado por sus 55: una mini impresora que cada mañana le saca un recuerdo de su gente. Escribe algo corto — una anécdota, un chiste interno o una foto — y mira cómo queda.</p>
+
+  <div class="grid">
+    <div class="card">
+      <form id="memory-form">
+        <label class="field" for="name" data-t="nameLbl">¿Quién escribe? <span class="hint">(como Daniel te conoce)</span></label>
+        <input id="name" name="name" type="text" maxlength="80" required placeholder="Ej. Carlos, Ana, El Primo…">
+
+        <div class="row2">
+          <div>
+            <label class="field" for="relationship" data-t="relLbl">¿Cómo lo conoces?</label>
+            <select id="relationship" name="relationship">
+              <option value="family" data-t="relFamily">Familia</option>
+              <option value="friend" data-t="relFriend">Amigo / Amiga</option>
+              <option value="other" data-t="relOther">Trabajo / Otro</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="relationship_detail" data-t="relDetLbl">Detalle <span class="hint">(opcional)</span></label>
+            <input id="relationship_detail" name="relationship_detail" type="text" maxlength="60" placeholder="Ej. Hermano, universidad, vecino">
+          </div>
+        </div>
+
+        <label class="field" for="memory" data-t="memLbl">Tu recuerdo o mensaje</label>
+        <textarea id="memory" name="memory" maxlength="400" required placeholder="Una anécdota, un chiste interno, algo que le quieras decir por sus 55…"></textarea>
+        <span class="counter" id="char-count">0 / 400</span>
+
+        <label class="field" for="photo" data-t="photoLbl">¿Tienes una foto? <span class="hint">(opcional · sale en blanco y negro retro)</span></label>
+        <div class="file-box">
+          <input id="photo" name="photo" type="file" accept="image/*">
+        </div>
+
+        <details class="extras">
+          <summary data-t="extrasSummary">Más detalles opcionales (año, fecha especial, idioma…)</summary>
+          <div class="extras-body">
+            <div class="row2">
+              <div>
+                <label class="field" for="year_place" data-t="ypLbl">Año o lugar <span class="hint">(opcional)</span></label>
+                <input id="year_place" name="year_place" type="text" maxlength="80" placeholder="Ej. Maracaibo, 1989">
+              </div>
+              <div>
+                <label class="field" for="preferred_date" data-t="dateLbl">¿Alguna fecha especial? <span class="hint">(opcional)</span></label>
+                <input id="preferred_date" name="preferred_date" type="date">
+              </div>
+            </div>
+
+            <div class="row2">
+              <div>
+                <label class="field" for="contact" data-t="contactLbl">WhatsApp o correo <span class="hint">(privado)</span></label>
+                <input id="contact" name="contact" type="text" maxlength="120" placeholder="Para avisarte cuando salga">
+              </div>
+              <div>
+                <label class="field" for="language" data-t="langLbl">Idioma del ticket</label>
+                <select id="language" name="language">
+                  <option value="es">Español</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" id="preview-btn" data-t="previewBtn">Actualizar vista previa</button>
+          <button type="submit" class="btn btn-primary" id="submit-btn" data-t="submitBtn">Listo, enviar</button>
+        </div>
+        <div class="status-msg" id="status-msg" role="status" aria-live="polite"></div>
+      </form>
+
+      <div id="done-box" class="done-box hidden">
+        <h2 data-t="doneTitle">¡Listo, guardado!</h2>
+        <p data-t="doneDesc">Mil gracias por sumarte al regalo de Daniel. Pronto le saldrá impreso una mañana.</p>
+        <button type="button" class="btn btn-secondary" id="another-btn" data-t="anotherBtn">Dejar otro mensaje</button>
+      </div>
+    </div>
+
+    <div class="preview-panel">
+      <h2 data-t="previewHeading">ASÍ SE VA A VER</h2>
+      <div class="receipt-frame">
+        <img id="preview-img" alt="Vista previa del ticket de Club 55">
+      </div>
+      <p class="preview-caption" data-t="previewCaption">Así le saldrá impreso a Daniel en su escritorio.</p>
+    </div>
+  </div>
+
+  <footer>
+    <span data-t="footerLeft">CLUB 55 · REGALO PERSONALIZADO PARA DANIEL</span>
+    <span><a href="/demo" data-t="demoLink">Ver cómo funciona</a> · <a href="/admin">Admin</a></span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const T = {
+    es: {
+      eyebrow: '55 AÑOS DE DANIEL · REGALO PERSONALIZADO',
+      title: 'Déjale un mensajito a Daniel.',
+      lede: 'Le estamos armando un regalo personalizado por sus 55: una mini impresora que cada mañana le saca un recuerdo de su gente. Escribe algo corto — una anécdota, un chiste interno o una foto — y mira cómo queda.',
+      nameLbl: '¿Quién escribe? <span class="hint">(como Daniel te conoce)</span>',
+      relLbl: '¿Cómo lo conoces?', relFamily: 'Familia', relFriend: 'Amigo / Amiga', relOther: 'Trabajo / Otro',
+      relDetLbl: 'Detalle <span class="hint">(opcional)</span>',
+      langLbl: 'Idioma del ticket',
+      memLbl: 'Tu recuerdo o mensaje',
+      photoLbl: '¿Tienes una foto? <span class="hint">(opcional · sale en blanco y negro retro)</span>',
+      extrasSummary: 'Más detalles opcionales (año, fecha especial, idioma…)',
+      ypLbl: 'Año o lugar <span class="hint">(opcional)</span>',
+      dateLbl: '¿Alguna fecha especial? <span class="hint">(opcional)</span>',
+      contactLbl: 'WhatsApp o correo <span class="hint">(privado)</span>',
+      previewBtn: 'Actualizar vista previa',
+      submitBtn: 'Listo, enviar',
+      doneTitle: '¡Listo, guardado!',
+      doneDesc: 'Mil gracias por sumarte al regalo de Daniel. Pronto le saldrá impreso una mañana.',
+      anotherBtn: 'Dejar otro mensaje',
+      previewHeading: 'ASÍ SE VA A VER',
+      previewCaption: 'Así le saldrá impreso a Daniel en su escritorio.',
+      footerLeft: 'CLUB 55 · REGALO PERSONALIZADO PARA DANIEL',
+      demoLink: 'Ver cómo funciona',
+      rendering: 'Actualizando vista previa…',
+      sending: 'Enviando…',
+      err: 'Ups, algo falló. Revisa los campos e intenta de nuevo.'
+    },
+    en: {
+      eyebrow: 'DANIEL’S 55TH · A PERSONALIZED GIFT',
+      title: 'Leave a note for Daniel.',
+      lede: 'We’re putting together a personalized gift for Daniel’s 55th: a little desk printer that prints a memory from friends and family every morning. Drop a quick story, inside joke, or photo below and see how it looks.',
+      nameLbl: 'Who’s writing? <span class="hint">(how Daniel knows you)</span>',
+      relLbl: 'How do you know him?', relFamily: 'Family', relFriend: 'Friend', relOther: 'Work / Other',
+      relDetLbl: 'Detail <span class="hint">(optional)</span>',
+      langLbl: 'Ticket language',
+      memLbl: 'Your memory or note',
+      photoLbl: 'Got a photo? <span class="hint">(optional · prints in retro B&W)</span>',
+      extrasSummary: 'More optional details (year, special date, language…)',
+      ypLbl: 'Year or place <span class="hint">(optional)</span>',
+      dateLbl: 'Any special date? <span class="hint">(optional)</span>',
+      contactLbl: 'WhatsApp or email <span class="hint">(private)</span>',
+      previewBtn: 'Refresh preview',
+      submitBtn: 'Send it',
+      doneTitle: 'All set, saved!',
+      doneDesc: 'Thanks so much for being part of Daniel’s gift. It’ll print out for him one morning soon.',
+      anotherBtn: 'Leave another note',
+      previewHeading: 'LIVE PREVIEW',
+      previewCaption: 'This is how it’ll print out on Daniel’s desk.',
+      footerLeft: 'CLUB 55 · A PERSONALIZED GIFT FOR DANIEL',
+      demoLink: 'See how it works',
+      rendering: 'Updating preview…',
+      sending: 'Sending…',
+      err: 'Something went wrong. Please check the fields and try again.'
+    }
+  };
+  let uiLang = 'es';
+  let previewUrlObj = null;
+  let debounceTimer = null;
+
+  function setLang(l) {
+    uiLang = l;
+    document.documentElement.lang = l;
+    $('btn-es').setAttribute('aria-pressed', l === 'es');
+    $('btn-en').setAttribute('aria-pressed', l === 'en');
+    $('language').value = l;
+    document.querySelectorAll('[data-t]').forEach(el => {
+      const k = el.dataset.t;
+      if (T[l][k] !== undefined) el.innerHTML = T[l][k];
+    });
+    $('name').placeholder = l === 'es' ? 'Ej. Carlos, Ana, El Primo…' : 'E.g. Carlos, Ana, Uncle Joe…';
+    $('relationship_detail').placeholder = l === 'es' ? 'Ej. Hermano, universidad, vecino' : 'E.g. Brother, college, neighbor';
+    $('memory').placeholder = l === 'es' ? 'Una anécdota, un chiste interno, algo que le quieras decir por sus 55…' : 'A favorite story, inside joke, or something for his 55th…';
+    $('year_place').placeholder = l === 'es' ? 'Ej. Maracaibo, 1989' : 'E.g. Maracaibo, 1989';
+    $('contact').placeholder = l === 'es' ? 'Para avisarte cuando salga' : 'So we can text you when it prints';
+    loadPreview();
+  }
+
+  async function loadPreview() {
+    $('preview-btn').disabled = true;
+    $('status-msg').textContent = '';
+    $('status-msg').className = 'status-msg';
+    try {
+      const fd = new FormData($('memory-form'));
+      const res = await fetch('/api/preview', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error(await res.text());
+      const blob = await res.blob();
+      if (previewUrlObj) URL.revokeObjectURL(previewUrlObj);
+      previewUrlObj = URL.createObjectURL(blob);
+      $('preview-img').src = previewUrlObj;
+    } catch (e) {
+      $('status-msg').textContent = T[uiLang].err;
+      $('status-msg').className = 'status-msg err';
+    } finally {
+      $('preview-btn').disabled = false;
+    }
+  }
+
+  function schedulePreview() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(loadPreview, 650);
+  }
+
+  $('btn-es').onclick = () => setLang('es');
+  $('btn-en').onclick = () => setLang('en');
+  $('preview-btn').onclick = loadPreview;
+  $('photo').onchange = loadPreview;
+  $('relationship').onchange = loadPreview;
+  $('language').onchange = loadPreview;
+  $('name').oninput = schedulePreview;
+  $('relationship_detail').oninput = schedulePreview;
+  $('year_place').oninput = schedulePreview;
+  $('memory').oninput = () => {
+    $('char-count').textContent = `${$('memory').value.length} / 400`;
+    schedulePreview();
+  };
+
+  $('memory-form').onsubmit = async (e) => {
+    e.preventDefault();
+    $('submit-btn').disabled = true;
+    $('status-msg').textContent = T[uiLang].sending;
+    $('status-msg').className = 'status-msg';
+    try {
+      const fd = new FormData($('memory-form'));
+      const res = await fetch('/api/memories', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      $('preview-img').src = data.preview_url + '?t=' + Date.now();
+      $('memory-form').classList.add('hidden');
+      $('done-box').classList.remove('hidden');
+    } catch (err) {
+      $('status-msg').textContent = T[uiLang].err;
+      $('status-msg').className = 'status-msg err';
+    } finally {
+      $('submit-btn').disabled = false;
+    }
+  };
+
+  $('another-btn').onclick = () => {
+    $('memory-form').reset();
+    $('language').value = uiLang;
+    $('char-count').textContent = '0 / 400';
+    $('done-box').classList.add('hidden');
+    $('memory-form').classList.remove('hidden');
+    loadPreview();
+  };
+
+  loadPreview();
+})();
+</script>
+</body>
+</html>

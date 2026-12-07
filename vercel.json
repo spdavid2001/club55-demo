@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{tests/**,data/**,.venv/**,.git/**,.github/**,**/__pycache__/**}"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/daily?slot=edt",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/daily?slot=est",
+      "schedule": "0 12 * * *"
+    }
+  ]
+}

@@ -1,0 +1,469 @@
+"""FastAPI application for Club 55 (memory form, admin queue, Epson Server Direct Print)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+import hashlib
+import hmac
+import os
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, quote
+from zoneinfo import ZoneInfo
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from pydantic import BaseModel
+
+from .epson import build_print_request_xml, parse_set_response_xml
+from .renderer import (
+    TicketPayload,
+    dither_photo_to_1bit_png,
+    image_to_epson_raster_b64,
+    image_to_png_bytes,
+    render_ticket_image,
+)
+from .store import Club55Store, MemoryRecord
+from .news import fetch_daily_news, news_from_json, news_to_json
+from .weather import fetch_miami_weather
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+MIAMI_TZ = ZoneInfo("America/New_York")
+MAX_PHOTO_BYTES = 8 * 1024 * 1024  # 8 MB upload cap
+
+
+class LoginBody(BaseModel):
+    password: str
+
+
+class MemoryPatch(BaseModel):
+    name: str | None = None
+    relationship: str | None = None
+    relationship_detail: str | None = None
+    language: str | None = None
+    memory: str | None = None
+    year_place: str | None = None
+    preferred_date: str | None = None
+    status: str | None = None
+    queue_order: int | None = None
+
+
+def _admin_password() -> str:
+    return os.environ.get("ADMIN_PASSWORD", "").strip()
+
+
+def _printer_secret() -> str:
+    return os.environ.get("PRINTER_SECRET", "").strip()
+
+
+def _cron_secret() -> str:
+    return os.environ.get("CRON_SECRET", "").strip()
+
+
+def _cookie_token(password: str) -> str:
+    return hmac.new(password.encode("utf-8"), b"club55-admin-session-v1", hashlib.sha256).hexdigest()
+
+
+def _verify_admin(request: Request) -> None:
+    pw = _admin_password()
+    if not pw:
+        raise HTTPException(status_code=503, detail="ADMIN_PASSWORD is not configured")
+    hdr = request.headers.get("x-admin-password", "")
+    if hdr and hmac.compare_digest(hdr, pw):
+        return
+    cookie = request.cookies.get("club55_admin", "")
+    if cookie and hmac.compare_digest(cookie, _cookie_token(pw)):
+        return
+    raise HTTPException(status_code=401, detail="Admin authentication required")
+
+
+def _verify_printer_token(request: Request) -> None:
+    secret = _printer_secret()
+    if not secret:
+        raise HTTPException(status_code=503, detail="PRINTER_SECRET is not configured")
+    token = request.query_params.get("token", "") or request.headers.get("x-printer-token", "")
+    if not token or not hmac.compare_digest(token, secret):
+        raise HTTPException(status_code=403, detail="Invalid printer token")
+
+
+def create_app(store: Club55Store | None = None) -> FastAPI:
+    app = FastAPI(title="Club 55", docs_url=None, redoc_url=None)
+    app.state.store = store
+
+    def get_store() -> Club55Store:
+        if app.state.store is None:
+            app.state.store = Club55Store()
+        return app.state.store
+
+    def _todays_news(language: str) -> tuple:
+        """Fetch today's headlines once per day and language, so reprints match."""
+        st = get_store()
+        key = f"news:{datetime.now(MIAMI_TZ).date().isoformat()}:{language}"
+        cached = st.get_meta(key, "")
+        if cached:
+            return tuple(news_from_json(cached))
+        items = fetch_daily_news(language)
+        if items:
+            st.set_meta(key, news_to_json(items))
+        return tuple(items)
+
+    def _render_memory_ticket(
+        mem: MemoryRecord,
+        *,
+        ticket_number: int | None = None,
+        live_weather: bool = False,
+    ):
+        st = get_store()
+        all_mems = [m for m in st.list_memories() if m.status != "archived"]
+        total = max(len(all_mems), 1)
+        idx = next((i + 1 for i, m in enumerate(all_mems) if m.id == mem.id), 1)
+        weather = fetch_miami_weather() if live_weather else None
+        today_miami = datetime.now(MIAMI_TZ).date()
+        payload = TicketPayload(
+            name=mem.name,
+            relationship=mem.relationship,
+            relationship_detail=mem.relationship_detail,
+            language=mem.language,
+            memory=mem.memory,
+            year_place=mem.year_place,
+            photo_png=mem.photo_bytes,
+            ticket_date=today_miami,
+            memory_index=idx,
+            memory_total=total,
+            ticket_number=ticket_number or int(st.get_meta("ticket_counter", "0") or "0") + 1,
+            **({"weather": weather} if weather is not None else {}),
+            news=_todays_news(mem.language) if live_weather else (),
+        )
+        return render_ticket_image(payload)
+
+    # --- Pages ---
+
+    @app.get("/", response_class=HTMLResponse)
+    def submit_page() -> HTMLResponse:
+        html = (TEMPLATES_DIR / "submit.html").read_text(encoding="utf-8")
+        return HTMLResponse(html)
+
+    @app.get("/admin", response_class=HTMLResponse)
+    def admin_page() -> HTMLResponse:
+        html = (TEMPLATES_DIR / "admin.html").read_text(encoding="utf-8")
+        return HTMLResponse(html)
+
+    @app.get("/demo", response_class=HTMLResponse)
+    def demo_page() -> HTMLResponse:
+        html = (ROOT_DIR / "index.html").read_text(encoding="utf-8")
+        return HTMLResponse(html)
+
+    # --- Health ---
+
+    @app.get("/api/health")
+    def health() -> dict[str, Any]:
+        st = get_store()
+        return {
+            "ok": True,
+            "storage": "postgres" if st.is_postgres else "sqlite",
+            "last_printer_poll": st.get_meta("last_printer_poll", ""),
+        }
+
+    # --- Public submission & live thermal preview ---
+
+    @app.post("/api/preview")
+    async def preview_ticket(
+        name: str = Form(""),
+        relationship: str = Form("family"),
+        relationship_detail: str = Form(""),
+        language: str = Form("es"),
+        memory: str = Form(""),
+        year_place: str = Form(""),
+        photo: UploadFile | None = File(None),
+    ) -> Response:
+        photo_png: bytes | None = None
+        if photo and photo.filename:
+            raw = await photo.read()
+            if len(raw) > MAX_PHOTO_BYTES:
+                raise HTTPException(status_code=413, detail="Photo exceeds 8 MB limit")
+            if raw:
+                try:
+                    photo_png = dither_photo_to_1bit_png(raw)
+                except Exception as exc:
+                    raise HTTPException(status_code=400, detail="Unsupported image format") from exc
+
+        today_miami = datetime.now(MIAMI_TZ).date()
+        payload = TicketPayload(
+            name=name.strip() or ("Tu nombre" if language != "en" else "Your name"),
+            relationship=relationship if relationship in ("family", "friend", "other") else "family",
+            relationship_detail=relationship_detail.strip(),
+            language="en" if language == "en" else "es",
+            memory=memory.strip() or (
+                "Escribe tu mensajito arriba para verlo aquí."
+                if language != "en"
+                else "Write your note above to preview it here."
+            ),
+            year_place=year_place.strip(),
+            photo_png=photo_png,
+            ticket_date=today_miami,
+            memory_index=1,
+            memory_total=55,
+            ticket_number=1,
+        )
+        img = render_ticket_image(payload)
+        return Response(content=image_to_png_bytes(img), media_type="image/png")
+
+    @app.post("/api/memories")
+    async def submit_memory(
+        name: str = Form(...),
+        relationship: str = Form("family"),
+        relationship_detail: str = Form(""),
+        language: str = Form("es"),
+        memory: str = Form(...),
+        year_place: str = Form(""),
+        preferred_date: str = Form(""),
+        contact: str = Form(""),
+        photo: UploadFile | None = File(None),
+    ) -> JSONResponse:
+        clean_name = name.strip()
+        clean_memory = memory.strip()
+        if not clean_name or len(clean_name) > 80:
+            raise HTTPException(status_code=400, detail="Name is required (max 80 chars)")
+        if not clean_memory or len(clean_memory) > 500:
+            raise HTTPException(status_code=400, detail="Memory is required (max 500 chars)")
+
+        photo_png: bytes | None = None
+        if photo and photo.filename:
+            raw = await photo.read()
+            if len(raw) > MAX_PHOTO_BYTES:
+                raise HTTPException(status_code=413, detail="Photo exceeds 8 MB limit")
+            if raw:
+                try:
+                    photo_png = dither_photo_to_1bit_png(raw)
+                except Exception as exc:
+                    raise HTTPException(status_code=400, detail="Unsupported image format") from exc
+
+        rec = get_store().create_memory(
+            name=clean_name,
+            relationship=relationship,
+            relationship_detail=relationship_detail[:60],
+            language=language,
+            memory=clean_memory,
+            year_place=year_place[:80],
+            preferred_date=preferred_date[:10],
+            contact=contact[:120],
+            photo_png=photo_png,
+            status="pending",
+        )
+        return JSONResponse(
+            {
+                "id": rec.id,
+                "status": rec.status,
+                "preview_url": f"/api/memories/{rec.id}/ticket.png",
+            },
+            status_code=201,
+        )
+
+    @app.get("/api/memories/{memory_id}/ticket.png")
+    def memory_ticket_png(memory_id: str) -> Response:
+        mem = get_store().get_memory(memory_id)
+        if not mem:
+            raise HTTPException(status_code=404, detail="Memory not found")
+        img = _render_memory_ticket(mem, live_weather=False)
+        return Response(content=image_to_png_bytes(img), media_type="image/png")
+
+    # --- Admin Auth ---
+
+    @app.post("/api/admin/login")
+    def admin_login(body: LoginBody, response: Response) -> dict[str, Any]:
+        pw = _admin_password()
+        if not pw:
+            raise HTTPException(status_code=503, detail="ADMIN_PASSWORD is not configured")
+        if not hmac.compare_digest(body.password, pw):
+            raise HTTPException(status_code=401, detail="Wrong password")
+        response.set_cookie(
+            key="club55_admin",
+            value=_cookie_token(pw),
+            httponly=True,
+            samesite="lax",
+            secure=bool(os.environ.get("VERCEL")),
+            max_age=60 * 60 * 24 * 30,
+        )
+        return {"ok": True}
+
+    @app.post("/api/admin/logout")
+    def admin_logout(response: Response) -> dict[str, Any]:
+        response.delete_cookie("club55_admin")
+        return {"ok": True}
+
+    # --- Admin Queue & Printer Controls ---
+
+    @app.get("/api/admin/state", dependencies=[Depends(_verify_admin)])
+    def admin_state(request: Request) -> dict[str, Any]:
+        st = get_store()
+        secret = _printer_secret()
+        base = str(request.base_url).rstrip("/")
+        epson_url = f"{base}/api/epson-print" + (f"?token={quote(secret, safe='')}" if secret else "")
+        return {
+            "storage": "postgres" if st.is_postgres else "sqlite",
+            "last_printer_poll": st.get_meta("last_printer_poll", ""),
+            "last_daily_dispatch_date": st.get_meta("last_daily_dispatch_date", ""),
+            "epson_url": epson_url,
+            "memories": [m.to_dict() for m in st.list_memories()],
+            "jobs": [j.to_dict() for j in st.list_print_jobs(40)],
+        }
+
+    @app.patch("/api/admin/memories/{memory_id}", dependencies=[Depends(_verify_admin)])
+    def admin_update_memory(memory_id: str, patch: MemoryPatch) -> dict[str, Any]:
+        fields = {k: v for k, v in patch.model_dump().items() if v is not None}
+        updated = get_store().update_memory(memory_id, fields)
+        if not updated:
+            raise HTTPException(status_code=404, detail="Memory not found")
+        return updated.to_dict()
+
+    @app.delete("/api/admin/memories/{memory_id}", dependencies=[Depends(_verify_admin)])
+    def admin_delete_memory(memory_id: str) -> dict[str, Any]:
+        if not get_store().delete_memory(memory_id):
+            raise HTTPException(status_code=404, detail="Memory not found")
+        return {"deleted": True}
+
+    @app.post("/api/admin/memories/{memory_id}/print", dependencies=[Depends(_verify_admin)])
+    def admin_print_memory(memory_id: str) -> dict[str, Any]:
+        st = get_store()
+        mem = st.get_memory(memory_id)
+        if not mem:
+            raise HTTPException(status_code=404, detail="Memory not found")
+        tnum = st.next_ticket_number()
+        img = _render_memory_ticket(mem, ticket_number=tnum, live_weather=True)
+        w, h, b64 = image_to_epson_raster_b64(img)
+        job = st.enqueue_print_job(
+            memory_id=mem.id,
+            label=f"Memory from {mem.name}",
+            width=w,
+            height=h,
+            raster_b64=b64,
+        )
+        return job.to_dict()
+
+    @app.post("/api/admin/test-print", dependencies=[Depends(_verify_admin)])
+    def admin_test_print() -> dict[str, Any]:
+        st = get_store()
+        tnum = st.next_ticket_number()
+        today_miami = datetime.now(MIAMI_TZ).date()
+        payload = TicketPayload(
+            name="Club 55",
+            relationship="family",
+            relationship_detail="Prueba / Test",
+            language="es",
+            memory=(
+                "¡Impresora conectada y lista para los 55 de Daniel! "
+                "Cada mañana a las 7:00 a. m. saldrá un recuerdo nuevo de su gente."
+            ),
+            year_place="Prueba de conexión",
+            ticket_date=today_miami,
+            weather=fetch_miami_weather(),
+            news=_todays_news("es"),
+            memory_index=0,
+            memory_total=55,
+            ticket_number=tnum,
+        )
+        img = render_ticket_image(payload)
+        w, h, b64 = image_to_epson_raster_b64(img)
+        job = st.enqueue_print_job(
+            memory_id="",
+            label="Test print (Club 55 connected)",
+            width=w,
+            height=h,
+            raster_b64=b64,
+        )
+        return job.to_dict()
+
+    @app.post("/api/admin/jobs/{job_id}/retry", dependencies=[Depends(_verify_admin)])
+    def admin_retry_job(job_id: str) -> dict[str, Any]:
+        if not get_store().retry_print_job(job_id):
+            raise HTTPException(status_code=404, detail="Job not found")
+        return {"ok": True}
+
+    def _run_daily_dispatch(*, force: bool = False) -> dict[str, Any]:
+        st = get_store()
+        today = datetime.now(MIAMI_TZ).date()
+        iso = today.isoformat()
+        if not force and st.get_meta("last_daily_dispatch_date", "") == iso:
+            return {"skipped": True, "reason": f"Already dispatched for {iso}"}
+        mem = st.pick_next_daily_memory(today)
+        if not mem:
+            return {"skipped": True, "reason": "No approved memories in queue"}
+        tnum = st.next_ticket_number()
+        img = _render_memory_ticket(mem, ticket_number=tnum, live_weather=True)
+        w, h, b64 = image_to_epson_raster_b64(img)
+        job = st.enqueue_print_job(
+            memory_id=mem.id,
+            label=f"Daily {iso} · {mem.name}",
+            width=w,
+            height=h,
+            raster_b64=b64,
+        )
+        st.set_meta("last_daily_dispatch_date", iso)
+        return {"dispatched": True, "date": iso, "memory_id": mem.id, "job": job.to_dict()}
+
+    @app.post("/api/admin/daily-dispatch", dependencies=[Depends(_verify_admin)])
+    def admin_trigger_daily(force: bool = True) -> dict[str, Any]:
+        return _run_daily_dispatch(force=force)
+
+    @app.get("/api/cron/daily")
+    def cron_daily(request: Request) -> dict[str, Any]:
+        cron_sec = _cron_secret()
+        printer_sec = _printer_secret()
+        auth = request.headers.get("authorization", "")
+        token = request.query_params.get("token", "")
+        authorized = False
+        if cron_sec and hmac.compare_digest(auth, f"Bearer {cron_sec}"):
+            authorized = True
+        if printer_sec and token and hmac.compare_digest(token, printer_sec):
+            authorized = True
+        if not authorized:
+            raise HTTPException(status_code=401, detail="Unauthorized cron call")
+        # Both 11:00 UTC (7am EDT) and 12:00 UTC (7am EST) trigger this endpoint;
+        # skip the off-season slot unless force=1 is passed.
+        now_miami = datetime.now(MIAMI_TZ)
+        if request.query_params.get("slot") in ("edt", "est") and now_miami.hour != 7:
+            return {"skipped": True, "reason": f"Not 7am Miami time (hour={now_miami.hour})"}
+        return _run_daily_dispatch(force=False)
+
+    # --- Epson Server Direct Print ---
+
+    @app.post("/api/epson-print")
+    async def epson_server_direct_print(request: Request) -> Response:
+        _verify_printer_token(request)
+        st = get_store()
+        st.set_meta("last_printer_poll", datetime.now(MIAMI_TZ).isoformat())
+
+        raw_body = (await request.body()).decode("utf-8", errors="replace")
+        form = {k: v[0] for k, v in parse_qs(raw_body, keep_blank_values=True).items()}
+        conn_type = form.get("ConnectionType", "")
+
+        if conn_type == "SetResponse":
+            resp_xml = form.get("ResponseFile", "")
+            parsed = parse_set_response_xml(resp_xml)
+            if parsed.job_id:
+                st.complete_print_job(
+                    parsed.job_id,
+                    success=parsed.success,
+                    error_code=parsed.code,
+                )
+            return PlainTextResponse("", status_code=200, media_type="text/xml; charset=utf-8")
+
+        if conn_type == "GetRequest" or not conn_type:
+            job = st.claim_next_print_job()
+            if not job:
+                return PlainTextResponse("", status_code=200, media_type="text/xml; charset=utf-8")
+            xml = build_print_request_xml(
+                job_id=job.id,
+                width=job.width,
+                height=job.height,
+                raster_b64=job.raster_b64,
+            )
+            return Response(content=xml, status_code=200, media_type="text/xml; charset=utf-8")
+
+        return PlainTextResponse("", status_code=200, media_type="text/xml; charset=utf-8")
+
+    return app
+
+
+app = create_app()

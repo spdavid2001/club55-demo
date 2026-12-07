@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Club 55 · Admin & Print Queue</title>
+<style>
+:root{--bg:#f2f4ef;--ink:#202c29;--muted:#5c6a63;--line:#ccd3ca;--accent:#335b47;--wash:#e7ece3;--field:#fff;--warn:#9a5b13;--err:#9c2f2f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 18px 64px}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:24px}
+h1{font-size:22px;margin:0;letter-spacing:.5px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--wash)}
+.dot{width:8px;height:8px;border-radius:50%;background:#999}
+.dot.ok{background:#2d8a4e}
+.card{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+.banner{background:#fff6e5;border:1px solid #e5c384;color:var(--warn);padding:12px 16px;border-radius:8px;margin-bottom:18px;font-size:14px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--wash);padding:7px 13px;border-radius:6px;font-size:13px;font-weight:600}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-danger{color:var(--err);background:#fff}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;padding:6px 12px;border-radius:6px;font-size:13px;font-weight:600}
+.tabs button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mem{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:12px;background:#fff}
+@media(max-width:700px){.mem{grid-template-columns:1fr}}
+.mem-meta{font-size:12px;color:var(--muted);margin-bottom:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;text-transform:uppercase;background:var(--wash)}
+.badge.pending{background:#fff3d6;color:#8a5a00}
+.badge.approved{background:#e1f3e8;color:#1f683a}
+.badge.printed{background:#e4e9f7;color:#2c4282}
+.badge.error{background:#fde7e7;color:var(--err)}
+.mem-text{margin:6px 0;white-space:pre-wrap}
+.mem-actions{display:flex;flex-wrap:wrap;gap:6px;align-content:start}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+code{background:var(--wash);padding:2px 6px;border-radius:4px;font-size:13px;word-break:break-all}
+.login-box{max-width:360px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px}
+.login-box input{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;margin:10px 0 14px}
+.hidden{display:none!important}
+dialog{border:1px solid var(--line);border-radius:10px;padding:16px;max-width:420px}
+dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="login-view" class="login-box">
+    <h1>Club 55 Admin</h1>
+    <p style="color:var(--muted);font-size:14px">Enter the family admin password to manage memories and the Epson printer queue.</p>
+    <form id="login-form">
+      <input id="pw" type="password" placeholder="Admin password" required autocomplete="current-password">
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:10px">Sign in</button>
+    </form>
+    <div id="login-err" style="color:var(--err);font-size:13px;margin-top:8px"></div>
+  </div>
+
+  <div id="app-view" class="hidden">
+    <header>
+      <div>
+        <h1>CLUB 55 · Admin & Print Queue</h1>
+        <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
+          <span class="pill"><span class="dot" id="printer-dot"></span><span id="printer-status">Printer not seen yet</span></span>
+          <span class="pill" id="storage-pill">Storage: …</span>
+        </div>
+      </div>
+      <div class="toolbar">
+        <a href="/" class="btn" style="text-decoration:none">Public Form</a>
+        <button class="btn" id="test-print-btn">Enqueue Test Print</button>
+        <button class="btn btn-primary" id="daily-btn">Run 7am Dispatch Now</button>
+        <button class="btn" id="refresh-btn">Refresh</button>
+        <button class="btn" id="logout-btn">Sign out</button>
+      </div>
+    </header>
+
+    <div id="sqlite-warn" class="banner hidden">
+      <strong>Temporary storage active (SQLite):</strong> Set <code>DATABASE_URL</code> (PostgreSQL) in Vercel environment variables before sharing the form widely so submissions persist across serverless restarts.
+    </div>
+
+    <details class="card">
+      <summary style="cursor:pointer;font-weight:700">Epson OmniLink TM-m30III Setup (Server Direct Print)</summary>
+      <div style="margin-top:12px;font-size:14px">
+        <p style="margin:0 0 8px">1. Connect the printer to Wi-Fi (via <strong>Epson TM Utility</strong> phone app) or plug in Ethernet.</p>
+        <p style="margin:0 0 8px">2. Open the printer's WebConfig IP in a browser -> <strong>Server Direct Print</strong> -> Enable -> paste this URL:</p>
+        <p style="margin:0 0 8px"><code id="epson-url">…</code> <button class="btn" id="copy-url-btn" style="margin-left:6px">Copy</button></p>
+        <p style="margin:0">3. Set polling interval to <strong>30s or 60s</strong>, click Apply, then hit <strong>Enqueue Test Print</strong> above.</p>
+      </div>
+    </details>
+
+    <div class="card">
+      <div class="tabs" id="tabs">
+        <button data-f="all" class="active">All</button>
+        <button data-f="pending">Pending</button>
+        <button data-f="approved">Approved</button>
+        <button data-f="printed">Printed</button>
+      </div>
+      <div id="mem-list"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:16px;margin:0 0 10px">Recent Print Jobs</h2>
+      <table>
+        <thead><tr><th>Job</th><th>Label</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+        <tbody id="jobs-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<dialog id="preview-dlg">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <strong>576px Thermal Receipt</strong>
+    <button class="btn" id="close-dlg">Close</button>
+  </div>
+  <img id="dlg-img" alt="Ticket preview">
+</dialog>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let state = null, filter = 'all';
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      ...opts,
+    });
+    if (res.status === 401) {
+      $('app-view').classList.add('hidden');
+      $('login-view').classList.remove('hidden');
+      throw new Error('unauthorized');
+    }
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+
+  function render() {
+    if (!state) return;
+    $('storage-pill').textContent = 'Storage: ' + state.storage;
+    $('sqlite-warn').classList.toggle('hidden', state.storage === 'postgres');
+    $('epson-url').textContent = state.epson_url;
+
+    if (state.last_printer_poll) {
+      const agoSec = Math.max(0, Math.round((Date.now() - Date.parse(state.last_printer_poll)) / 1000));
+      const online = agoSec < 180;
+      $('printer-dot').className = 'dot' + (online ? ' ok' : '');
+      $('printer-status').textContent = online ? `Printer online (${agoSec}s ago)` : `Last poll ${Math.round(agoSec/60)}m ago`;
+    } else {
+      $('printer-dot').className = 'dot';
+      $('printer-status').textContent = 'Printer not connected yet';
+    }
+
+    const mems = state.memories.filter(m => filter === 'all' || m.status === filter);
+    $('mem-list').innerHTML = mems.length ? mems.map(m => `
+      <div class="mem">
+        <div>
+          <div class="mem-meta">
+            <span class="badge ${esc(m.status)}">${esc(m.status)}</span>
+            <strong>${esc(m.name)}</strong>
+            <span>(${esc(m.relationship)}${m.relationship_detail ? ' · ' + esc(m.relationship_detail) : ''})</span>
+            <span>${esc(m.language.toUpperCase())}</span>
+            ${m.year_place ? `<span>· ${esc(m.year_place)}</span>` : ''}
+            ${m.preferred_date ? `<span>· Date: ${esc(m.preferred_date)}</span>` : ''}
+            ${m.has_photo ? '<span>· [Photo]</span>' : ''}
+          </div>
+          <div class="mem-text">${esc(m.memory)}</div>
+          ${m.contact ? `<div class="mem-meta">Private contact: ${esc(m.contact)}</div>` : ''}
+        </div>
+        <div class="mem-actions">
+          <button class="btn" data-act="preview" data-id="${esc(m.id)}">Preview</button>
+          ${m.status !== 'approved' ? `<button class="btn btn-primary" data-act="approve" data-id="${esc(m.id)}">Approve</button>` : ''}
+          <button class="btn" data-act="print" data-id="${esc(m.id)}">Print Now</button>
+          <button class="btn btn-danger" data-act="delete" data-id="${esc(m.id)}">Delete</button>
+        </div>
+      </div>
+    `).join('') : '<p style="color:var(--muted)">No memories in this view yet.</p>';
+
+    $('jobs-body').innerHTML = state.jobs.length ? state.jobs.map(j => `
+      <tr>
+        <td><code>${esc(j.id)}</code></td>
+        <td>${esc(j.label)}</td>
+        <td><span class="badge ${esc(j.status)}">${esc(j.status)}</span> ${j.error_code ? esc(j.error_code) : ''}</td>
+        <td>${esc(j.created_at.slice(0,19).replace('T',' '))}</td>
+        <td>${j.status !== 'queued' ? `<button class="btn" data-retry="${esc(j.id)}">Re-queue</button>` : 'Waiting for printer'}</td>
+      </tr>
+    `).join('') : '<tr><td colspan="5" style="color:var(--muted)">No print jobs yet.</td></tr>';
+  }
+
+  async function refresh() {
+    try {
+      state = await api('/api/admin/state');
+      $('login-view').classList.add('hidden');
+      $('app-view').classList.remove('hidden');
+      render();
+    } catch (_) {}
+  }
+
+  $('login-form').onsubmit = async (e) => {
+    e.preventDefault();
+    $('login-err').textContent = '';
+    try {
+      await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: $('pw').value }) });
+      $('pw').value = '';
+      await refresh();
+    } catch (_) {
+      $('login-err').textContent = 'Incorrect password.';
+    }
+  };
+
+  $('logout-btn').onclick = async () => { await api('/api/admin/logout', { method: 'POST' }); location.reload(); };
+  $('refresh-btn').onclick = refresh;
+  $('copy-url-btn').onclick = () => navigator.clipboard.writeText($('epson-url').textContent);
+  $('test-print-btn').onclick = async () => { await api('/api/admin/test-print', { method: 'POST' }); await refresh(); };
+  $('daily-btn').onclick = async () => {
+    const r = await api('/api/admin/daily-dispatch?force=true', { method: 'POST' });
+    if (r.skipped) alert(r.reason);
+    await refresh();
+  };
+  $('close-dlg').onclick = () => $('preview-dlg').close();
+
+  $('tabs').onclick = (e) => {
+    if (!e.target.dataset.f) return;
+    filter = e.target.dataset.f;
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.f === filter));
+    render();
+  };
+
+  $('mem-list').onclick = async (e) => {
+    const { act, id } = e.target.dataset || {};
+    if (!act || !id) return;
+    if (act === 'preview') {
+      $('dlg-img').src = `/api/memories/${id}/ticket.png?t=${Date.now()}`;
+      $('preview-dlg').showModal();
+    } else if (act === 'approve') {
+      await api(`/api/admin/memories/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) });
+      await refresh();
+    } else if (act === 'print') {
+      await api(`/api/admin/memories/${id}/print`, { method: 'POST' });
+      await refresh();
+    } else if (act === 'delete') {
+      if (confirm('Delete this memory?')) {
+        await api(`/api/admin/memories/${id}`, { method: 'DELETE' });
+        await refresh();
+      }
+    }
+  };
+
+  $('jobs-body').onclick = async (e) => {
+    const id = e.target.dataset?.retry;
+    if (!id) return;
+    await api(`/api/admin/jobs/${id}/retry`, { method: 'POST' });
+    await refresh();
+  };
+
+  refresh();
+})();
+</script>
+</body>
+</html>
