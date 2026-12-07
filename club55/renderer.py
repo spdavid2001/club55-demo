@@ -10,6 +10,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from .news import NewsItem
 from .puzzles import DominoPuzzle, puzzle_for_date
 from .weather import DEFAULT_WEATHER, WeatherSummary
 
@@ -92,6 +93,7 @@ class TicketPayload:
     memory_index: int = 1
     memory_total: int = 1
     ticket_number: int = 1
+    news: tuple[NewsItem, ...] = ()
 
 
 def _load_font(size: int, *, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -308,6 +310,18 @@ def render_ticket_image(payload: TicketPayload) -> Image.Image:
     left(f"{cond} · {weather.high_f}°F / {weather.low_f}°F", 22)
     left(wind, 21)
     rule()
+
+    # Three headlines (business, Venezuela, Israel); skipped if none were fetched
+    if payload.news:
+        heading(tr("LOS TITULARES", "THE HEADLINES"))
+        for i, item in enumerate(payload.news):
+            if i:
+                y += 8
+            left(item.label, 20, bold=True)
+            wrap(item.headline, 21)
+            if item.source:
+                left(f"({item.source})", 18)
+        rule()
 
     # Memory
     heading(tr("EL RECUERDO DE HOY", "TODAY'S MEMORY"))

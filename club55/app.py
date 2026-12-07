@@ -24,6 +24,7 @@ from .renderer import (
     render_ticket_image,
 )
 from .store import Club55Store, MemoryRecord
+from .news import fetch_daily_news, news_from_json, news_to_json
 from .weather import fetch_miami_weather
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -95,6 +96,18 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             app.state.store = Club55Store()
         return app.state.store
 
+    def _todays_news(language: str) -> tuple:
+        """Fetch today's headlines once per day and language, so reprints match."""
+        st = get_store()
+        key = f"news:{datetime.now(MIAMI_TZ).date().isoformat()}:{language}"
+        cached = st.get_meta(key, "")
+        if cached:
+            return tuple(news_from_json(cached))
+        items = fetch_daily_news(language)
+        if items:
+            st.set_meta(key, news_to_json(items))
+        return tuple(items)
+
     def _render_memory_ticket(
         mem: MemoryRecord,
         *,
@@ -120,6 +133,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             memory_total=total,
             ticket_number=ticket_number or int(st.get_meta("ticket_counter", "0") or "0") + 1,
             **({"weather": weather} if weather is not None else {}),
+            news=_todays_news(mem.language) if live_weather else (),
         )
         return render_ticket_image(payload)
 
@@ -344,6 +358,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             year_place="Prueba de conexión",
             ticket_date=today_miami,
             weather=fetch_miami_weather(),
+            news=_todays_news("es"),
             memory_index=0,
             memory_total=55,
             ticket_number=tnum,
