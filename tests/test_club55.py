@@ -191,3 +191,49 @@ def test_full_submission_admin_and_epson_print_flow(tmp_path: Path, monkeypatch)
     final_state = client.get("/api/admin/state").json()
     assert final_state["memories"][0]["status"] == "printed"
     assert final_state["jobs"][0]["status"] == "printed"
+
+
+def test_security_fail_closed_and_queue_edge_cases(tmp_path: Path, monkeypatch):
+    # Fail closed when secrets are unset
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    monkeypatch.delenv("PRINTER_SECRET", raising=False)
+    monkeypatch.delenv("CRON_SECRET", raising=False)
+    store = Club55Store(sqlite_path=str(tmp_path / "sec.db"))
+    client = TestClient(create_app(store=store))
+
+    assert client.post("/api/admin/login", json={"password": "club55-dev"}).status_code == 503
+    assert client.post("/api/epson-print", content="ConnectionType=GetRequest").status_code == 503
+    assert client.get("/api/cron/daily").status_code == 401
+
+    # URL-encoding '+' in PRINTER_SECRET
+    monkeypatch.setenv("ADMIN_PASSWORD", "pw")
+    monkeypatch.setenv("PRINTER_SECRET", "abc+def")
+    assert client.post("/api/admin/login", json={"password": "pw"}).status_code == 200
+    epson_url = client.get("/api/admin/state").json()["epson_url"]
+    assert "token=abc%2Bdef" in epson_url
+
+    # Future-dated memory must not print early
+    future = store.create_memory(
+        name="Future", relationship="family", memory="Wait for it", preferred_date="2099-01-01", status="approved"
+    )
+    assert store.pick_next_daily_memory(date(2026, 12, 12)) is None
+
+    # 'other' must not displace 'friend' after a 'family' print
+    store.set_meta("last_printed_relationship", "family")
+    other_mem = store.create_memory(name="Other", relationship="other", memory="Hi", status="approved")
+    friend_mem = store.create_memory(name="Friend", relationship="friend", memory="Yo", status="approved")
+    assert store.pick_next_daily_memory(date(2026, 12, 12)).id == friend_mem.id
+
+    # Queued memory cannot be picked again during an outage, and deleting it cancels its queued job
+    job = store.enqueue_print_job(memory_id=friend_mem.id, label="test", width=576, height=10, raster_b64="AAAA")
+    assert store.pick_next_daily_memory(date(2026, 12, 12)).id == other_mem.id
+    assert store.delete_memory(friend_mem.id) is True
+    assert store.claim_next_print_job() is None
+
+    # Manual print of a pending memory marks it printed on SetResponse success
+    pend = store.create_memory(name="Pending", relationship="family", memory="Manual", status="pending")
+    pjob = store.enqueue_print_job(memory_id=pend.id, label="manual", width=576, height=10, raster_b64="AAAA")
+    store.complete_print_job(pjob.id, success=True)
+    assert store.get_memory(pend.id).status == "printed"
+    assert future.id != pend.id
+

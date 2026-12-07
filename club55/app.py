@@ -8,7 +8,7 @@ import hmac
 import os
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, quote
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
@@ -49,15 +49,15 @@ class MemoryPatch(BaseModel):
 
 
 def _admin_password() -> str:
-    return os.environ.get("ADMIN_PASSWORD", "club55-dev")
+    return os.environ.get("ADMIN_PASSWORD", "").strip()
 
 
 def _printer_secret() -> str:
-    return os.environ.get("PRINTER_SECRET", "")
+    return os.environ.get("PRINTER_SECRET", "").strip()
 
 
 def _cron_secret() -> str:
-    return os.environ.get("CRON_SECRET", "")
+    return os.environ.get("CRON_SECRET", "").strip()
 
 
 def _cookie_token(password: str) -> str:
@@ -66,6 +66,8 @@ def _cookie_token(password: str) -> str:
 
 def _verify_admin(request: Request) -> None:
     pw = _admin_password()
+    if not pw:
+        raise HTTPException(status_code=503, detail="ADMIN_PASSWORD is not configured")
     hdr = request.headers.get("x-admin-password", "")
     if hdr and hmac.compare_digest(hdr, pw):
         return
@@ -78,7 +80,7 @@ def _verify_admin(request: Request) -> None:
 def _verify_printer_token(request: Request) -> None:
     secret = _printer_secret()
     if not secret:
-        return
+        raise HTTPException(status_code=503, detail="PRINTER_SECRET is not configured")
     token = request.query_params.get("token", "") or request.headers.get("x-printer-token", "")
     if not token or not hmac.compare_digest(token, secret):
         raise HTTPException(status_code=403, detail="Invalid printer token")
@@ -257,6 +259,8 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
     @app.post("/api/admin/login")
     def admin_login(body: LoginBody, response: Response) -> dict[str, Any]:
         pw = _admin_password()
+        if not pw:
+            raise HTTPException(status_code=503, detail="ADMIN_PASSWORD is not configured")
         if not hmac.compare_digest(body.password, pw):
             raise HTTPException(status_code=401, detail="Wrong password")
         response.set_cookie(
@@ -281,7 +285,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         st = get_store()
         secret = _printer_secret()
         base = str(request.base_url).rstrip("/")
-        epson_url = f"{base}/api/epson-print" + (f"?token={secret}" if secret else "")
+        epson_url = f"{base}/api/epson-print" + (f"?token={quote(secret, safe='')}" if secret else "")
         return {
             "storage": "postgres" if st.is_postgres else "sqlite",
             "last_printer_poll": st.get_meta("last_printer_poll", ""),
@@ -394,14 +398,17 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         auth = request.headers.get("authorization", "")
         token = request.query_params.get("token", "")
         authorized = False
-        if not cron_sec and not printer_sec:
-            authorized = True
-        if cron_sec and auth == f"Bearer {cron_sec}":
+        if cron_sec and hmac.compare_digest(auth, f"Bearer {cron_sec}"):
             authorized = True
         if printer_sec and token and hmac.compare_digest(token, printer_sec):
             authorized = True
         if not authorized:
             raise HTTPException(status_code=401, detail="Unauthorized cron call")
+        # Both 11:00 UTC (7am EDT) and 12:00 UTC (7am EST) trigger this endpoint;
+        # skip the off-season slot unless force=1 is passed.
+        now_miami = datetime.now(MIAMI_TZ)
+        if request.query_params.get("slot") in ("edt", "est") and now_miami.hour != 7:
+            return {"skipped": True, "reason": f"Not 7am Miami time (hour={now_miami.hour})"}
         return _run_daily_dispatch(force=False)
 
     # --- Epson Server Direct Print ---

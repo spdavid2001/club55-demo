@@ -133,11 +133,17 @@ def atkinson_dither(img: Image.Image) -> Image.Image:
     return res.convert("1", dither=Image.Dither.NONE)
 
 
+MAX_PHOTO_PIXELS = 25_000_000  # 25 MP cap to prevent decompression bombs
+Image.MAX_IMAGE_PIXELS = MAX_PHOTO_PIXELS
+
+
 def dither_photo_to_1bit_png(
     raw_bytes: bytes, *, max_width: int = CONTENT_WIDTH, max_height: int = 440
 ) -> bytes:
     """Auto-orient, resize, contrast-boost, and Atkinson-dither a photo to 1-bit PNG."""
     with Image.open(io.BytesIO(raw_bytes)) as opened:
+        if opened.width * opened.height > MAX_PHOTO_PIXELS:
+            raise ValueError("Image resolution exceeds 25 MP limit")
         img = ImageOps.exif_transpose(opened).convert("RGB")
     scale = min(max_width / img.width, max_height / img.height, 1.0)
     new_w = max(8, int(round(img.width * scale)))

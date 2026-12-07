@@ -9,7 +9,11 @@
   },
   "crons": [
     {
-      "path": "/api/cron/daily",
+      "path": "/api/cron/daily?slot=edt",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/daily?slot=est",
       "schedule": "0 12 * * *"
     }
   ]

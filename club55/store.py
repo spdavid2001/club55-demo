@@ -321,6 +321,10 @@ class Club55Store:
         existing = self.get_memory(memory_id)
         if not existing:
             return False
+        self._execute(
+            "DELETE FROM club55_print_jobs WHERE memory_id = ? AND status = 'queued'",
+            (memory_id,),
+        )
         self._execute("DELETE FROM club55_memories WHERE id = ?", (memory_id,))
         return True
 
@@ -329,23 +333,32 @@ class Club55Store:
 
         Priority:
         1. Approved memory whose preferred_date matches target_day (YYYY-MM-DD).
-        2. Next approved memory in queue_order, preferring to alternate relationship
-           (family <-> friend) relative to the last printed memory when possible.
+        2. Next undated (or past-due) approved memory in queue_order, alternating
+           family <-> friend relative to the last printed memory when possible.
+        Excludes memories already in an active (queued/sent) print job and never
+        prints a future-dated memory before its preferred_date.
         """
-        approved = [m for m in self.list_memories() if m.status == "approved"]
+        active_rows = self._execute(
+            "SELECT DISTINCT memory_id FROM club55_print_jobs WHERE status IN ('queued', 'sent') AND memory_id != ''"
+        )
+        active_ids = {r[0] for r in active_rows}
+        approved = [m for m in self.list_memories() if m.status == "approved" and m.id not in active_ids]
         if not approved:
             return None
         iso = target_day.isoformat()
         for m in approved:
             if m.preferred_date == iso:
                 return m
+        eligible = [m for m in approved if not m.preferred_date or m.preferred_date < iso]
+        if not eligible:
+            return None
         last_rel = self.get_meta("last_printed_relationship", "")
-        if last_rel in ("family", "friend"):
-            other = [m for m in approved if m.relationship != last_rel and not m.preferred_date]
-            if other:
-                return other[0]
-        unscheduled = [m for m in approved if not m.preferred_date]
-        return unscheduled[0] if unscheduled else approved[0]
+        target_rel = "friend" if last_rel == "family" else ("family" if last_rel == "friend" else "")
+        if target_rel:
+            preferred = [m for m in eligible if m.relationship == target_rel]
+            if preferred:
+                return preferred[0]
+        return eligible[0]
 
     # --- Print Jobs ---
 
@@ -441,7 +454,7 @@ class Club55Store:
             rows = self._execute("SELECT memory_id FROM club55_print_jobs WHERE id = ?", (job_id,))
             if rows and rows[0][0]:
                 mem = self.get_memory(rows[0][0])
-                if mem and mem.status == "approved":
+                if mem and mem.status in ("pending", "approved"):
                     self.update_memory(mem.id, {"status": "printed", "printed_at": now})
                     self.set_meta("last_printed_relationship", mem.relationship)
 
