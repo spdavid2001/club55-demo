@@ -301,11 +301,11 @@ def render_ticket_image(payload: TicketPayload) -> Image.Image:
     center("7:00 a. m.", 21)
     rule()
 
-    # Miami weather
-    heading(tr("EL DÍA EN MIAMI", "TODAY IN MIAMI"))
+    # Weather
+    heading(tr("EL CLIMA DE HOY", "TODAY'S WEATHER"))
     cond = weather.condition_es if spanish else weather.condition_en
     wind = weather.wind_es if spanish else weather.wind_en
-    left(f"Miami · {cond} · {weather.high_f}°F / {weather.low_f}°F", 22)
+    left(f"{cond} · {weather.high_f}°F / {weather.low_f}°F", 22)
     left(wind, 21)
     rule()
 

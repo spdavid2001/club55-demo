@@ -176,14 +176,14 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
 
         today_miami = datetime.now(MIAMI_TZ).date()
         payload = TicketPayload(
-            name=name.strip() or ("Tío Carlos" if language != "en" else "Uncle Carlos"),
+            name=name.strip() or ("Tu nombre" if language != "en" else "Your name"),
             relationship=relationship if relationship in ("family", "friend", "other") else "family",
             relationship_detail=relationship_detail.strip(),
             language="en" if language == "en" else "es",
             memory=memory.strip() or (
-                "Escribe tu recuerdo arriba para verlo aquí."
+                "Escribe tu mensajito arriba para verlo aquí."
                 if language != "en"
-                else "Write your memory above to preview it here."
+                else "Write your note above to preview it here."
             ),
             year_place=year_place.strip(),
             photo_png=photo_png,
@@ -338,10 +338,10 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             relationship_detail="Prueba / Test",
             language="es",
             memory=(
-                "¡Impresora conectada y lista para los 55 de Papá! "
-                "Cada mañana a las 7:00 a. m. saldrá un recuerdo nuevo junto con el clima de Miami y un reto de dominó."
+                "¡Impresora conectada y lista para los 55 de Daniel! "
+                "Cada mañana a las 7:00 a. m. saldrá un recuerdo nuevo de su gente."
             ),
-            year_place="Miami · Prueba de conexión",
+            year_place="Prueba de conexión",
             ticket_date=today_miami,
             weather=fetch_miami_weather(),
             memory_index=0,
