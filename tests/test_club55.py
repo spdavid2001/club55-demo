@@ -237,3 +237,55 @@ def test_security_fail_closed_and_queue_edge_cases(tmp_path: Path, monkeypatch):
     assert store.get_memory(pend.id).status == "printed"
     assert future.id != pend.id
 
+
+
+_SAMPLE_FEED = """<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Google News</title>
+<item><title>Tesla cae 9% tras romper con SpaceX - Infobae</title><source url="https://www.infobae.com">Infobae</source></item>
+<item><title>Segunda historia sin fuente - Otro Medio</title></item>
+</channel></rss>"""
+
+
+def test_news_feed_parsing_and_ticket_section():
+    from club55 import news
+
+    entries = news.parse_feed(_SAMPLE_FEED)
+    assert entries[0] == ("Tesla cae 9% tras romper con SpaceX", "Infobae")
+    assert entries[1] == ("Segunda historia sin fuente", "")
+
+    long_title = "Palabra " * 40 + "- Fuente"
+    clipped = news.parse_feed(_SAMPLE_FEED.replace("Segunda historia sin fuente - Otro Medio", long_title))[1][0]
+    assert len(clipped) <= news.MAX_HEADLINE_CHARS and clipped.endswith("…")
+
+    items = (
+        news.NewsItem("business", "NEGOCIOS", "Tesla cae 9% tras romper con SpaceX", "Infobae"),
+        news.NewsItem("venezuela", "VENEZUELA", "Titular de Venezuela", "BBC"),
+        news.NewsItem("israel", "ISRAEL", "Titular de Israel", "AP"),
+    )
+    assert news.news_from_json(news.news_to_json(list(items))) == list(items)
+    assert news.news_from_json("not json") == []
+
+    base = TicketPayload(name="Ana", relationship="family", memory="Hola", ticket_date=date(2026, 12, 12))
+    without = render_ticket_image(base)
+    with_news = render_ticket_image(TicketPayload(**{**base.__dict__, "news": items}))
+    assert with_news.width == TICKET_WIDTH and with_news.height > without.height + 150
+
+
+def test_news_fetch_never_raises(monkeypatch):
+    from club55 import news
+
+    class Boom:
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def get(self, *a, **k):
+            raise RuntimeError("offline")
+
+    monkeypatch.setattr(news.httpx, "Client", Boom)
+    assert news.fetch_daily_news("es") == []
