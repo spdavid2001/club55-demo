@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Club 55 · Deja un recuerdo para Papá</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+:root{--bg:#f2f4ef;--ink:#202c29;--muted:#5c6a63;--line:#ccd3ca;--accent:#335b47;--button-ink:#fff;--wash:#e7ece3;--field:#fafbf8;--brass:#b89a58;--err:#9c2f2f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'DM Sans',system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.page{max-width:1040px;margin:0 auto;padding:24px 18px 64px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:32px}
+.wordmark{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:2px;font-size:18px}
+.mark{width:18px;height:34px;flex:none}
+.lang{display:flex;gap:4px}
+.lang button{border:0;background:none;padding:6px 10px;font-size:13px;font-weight:700;border-radius:3px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.eyebrow{font-size:12px;letter-spacing:1.8px;font-weight:700;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.06;letter-spacing:-1.5px;font-weight:600;margin:0 0 12px}
+.lede{color:var(--muted);max-width:560px;margin:0 0 28px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:24px}
+.section-label{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:var(--muted);margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+.section-label:first-child{margin-top:0;padding-top:0;border-top:0}
+label.field{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
+.hint{font-size:12px;color:var(--muted);font-weight:400}
+input[type=text],input[type=date],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:15px}
+textarea{min-height:112px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.row2{grid-template-columns:1fr}}
+.counter{display:block;text-align:right;font-size:12px;color:var(--muted);margin-top:4px}
+.file-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--line);border-radius:6px;background:#fff}
+.file-box input{font-size:13px;max-width:100%}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.btn{border:0;border-radius:6px;padding:12px 18px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:var(--accent);color:var(--button-ink);flex:1;min-width:180px}
+.btn-secondary{background:var(--wash);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.6;cursor:wait}
+.status-msg{margin-top:12px;font-size:14px;min-height:20px}
+.status-msg.err{color:var(--err)}
+.preview-panel{position:sticky;top:20px;text-align:center}
+.preview-panel h2{font-size:14px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.receipt-frame{background:#fff;border:1px solid var(--line);border-radius:4px;padding:12px;box-shadow:0 10px 28px rgba(32,44,41,.1);display:inline-block;max-width:100%}
+.receipt-frame img{display:block;width:100%;max-width:340px;height:auto;image-rendering:pixelated}
+.preview-caption{font-size:12px;color:var(--muted);margin-top:10px}
+.done-box{text-align:center;padding:12px 4px}
+.done-box h2{margin:0 0 8px;color:var(--accent)}
+.done-box p{color:var(--muted);margin:0 0 18px}
+.hidden{display:none!important}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--muted)}
+footer a{color:var(--accent);text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="wordmark">
+      <svg class="mark" viewBox="0 0 22 40" fill="none" aria-hidden="true"><rect x="1" y="1" width="20" height="38" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M4 20h14" stroke="currentColor"/><g fill="currentColor"><circle cx="6" cy="7" r="1.5"/><circle cx="16" cy="7" r="1.5"/><circle cx="11" cy="11" r="1.5"/><circle cx="6" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/><circle cx="6" cy="25" r="1.5"/><circle cx="16" cy="25" r="1.5"/><circle cx="11" cy="29" r="1.5"/><circle cx="6" cy="33" r="1.5"/><circle cx="16" cy="33" r="1.5"/></g></svg>
+      CLUB 55
+    </div>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button type="button" id="btn-es" aria-pressed="true">ES</button>
+      <button type="button" id="btn-en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <p class="eyebrow" data-t="eyebrow">55 AÑOS DE PAPÁ · REGALO ENTRE TODOS</p>
+  <h1 data-t="title">Déjale un recuerdo para una de sus mañanas.</h1>
+  <p class="lede" data-t="lede">Cada mañana a las 7:00 a. m., su impresora en Miami imprimirá el clima, un recuerdo nuestro y un reto de dominó. Escribe el tuyo abajo y mira cómo quedará en papel térmico.</p>
+
+  <div class="grid">
+    <div class="card">
+      <form id="memory-form">
+        <div class="section-label" data-t="reqSection">LO ESENCIAL</div>
+
+        <label class="field" for="name" data-t="nameLbl">Tu nombre <span class="hint">(como Papá te conoce)</span></label>
+        <input id="name" name="name" type="text" maxlength="80" required placeholder="Ej. Tío Carlos">
+
+        <div class="row2">
+          <div>
+            <label class="field" for="relationship" data-t="relLbl">Relación</label>
+            <select id="relationship" name="relationship">
+              <option value="family" data-t="relFamily">Familia</option>
+              <option value="friend" data-t="relFriend">Amigo / Amiga</option>
+              <option value="other" data-t="relOther">Otro</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="relationship_detail" data-t="relDetLbl">Detalle <span class="hint">(opcional)</span></label>
+            <input id="relationship_detail" name="relationship_detail" type="text" maxlength="60" placeholder="Ej. Hermano, universidad">
+          </div>
+        </div>
+
+        <label class="field" for="language" data-t="langLbl">Idioma del ticket</label>
+        <select id="language" name="language">
+          <option value="es">Español</option>
+          <option value="en">English</option>
+        </select>
+
+        <label class="field" for="memory" data-t="memLbl">Tu recuerdo o mensaje</label>
+        <textarea id="memory" name="memory" maxlength="400" required placeholder="Una anécdota, un chiste interno, un gracias…"></textarea>
+        <span class="counter" id="char-count">0 / 400</span>
+
+        <div class="section-label" data-t="optSection">OPCIONAL (LE DA UN TOQUE ESPECIAL)</div>
+
+        <label class="field" for="photo" data-t="photoLbl">Foto <span class="hint">(opcional · se imprime en blanco y negro estilo periódico)</span></label>
+        <div class="file-box">
+          <input id="photo" name="photo" type="file" accept="image/*">
+        </div>
+
+        <div class="row2">
+          <div>
+            <label class="field" for="year_place" data-t="ypLbl">Año / Lugar <span class="hint">(opcional)</span></label>
+            <input id="year_place" name="year_place" type="text" maxlength="80" placeholder="Ej. Maracaibo, 1989">
+          </div>
+          <div>
+            <label class="field" for="preferred_date" data-t="dateLbl">Fecha especial <span class="hint">(opcional)</span></label>
+            <input id="preferred_date" name="preferred_date" type="date">
+          </div>
+        </div>
+
+        <label class="field" for="contact" data-t="contactLbl">WhatsApp o correo <span class="hint">(opcional · no se imprime)</span></label>
+        <input id="contact" name="contact" type="text" maxlength="120" placeholder="Para avisarte cuando se imprima">
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" id="preview-btn" data-t="previewBtn">Ver vista previa</button>
+          <button type="submit" class="btn btn-primary" id="submit-btn" data-t="submitBtn">Enviar mi recuerdo</button>
+        </div>
+        <div class="status-msg" id="status-msg" role="status" aria-live="polite"></div>
+      </form>
+
+      <div id="done-box" class="done-box hidden">
+        <h2 data-t="doneTitle">¡Recuerdo guardado!</h2>
+        <p data-t="doneDesc">Gracias por ser parte de los 55 de Papá. Saldrá impreso en su escritorio una mañana pronto.</p>
+        <button type="button" class="btn btn-secondary" id="another-btn" data-t="anotherBtn">Enviar otro recuerdo</button>
+      </div>
+    </div>
+
+    <div class="preview-panel">
+      <h2 data-t="previewHeading">VISTA PREVIA DEL TICKET (80 MM)</h2>
+      <div class="receipt-frame">
+        <img id="preview-img" alt="Vista previa del ticket de Club 55">
+      </div>
+      <p class="preview-caption" data-t="previewCaption">Así saldrá exactamente en la impresora térmica de Papá.</p>
+    </div>
+  </div>
+
+  <footer>
+    <span data-t="footerLeft">CLUB 55 · HECHO PARA PAPÁ ENTRE TODOS</span>
+    <span><a href="/demo" data-t="demoLink">Ver impresora virtual</a> · <a href="/admin">Admin</a></span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const T = {
+    es: {
+      eyebrow: '55 AÑOS DE PAPÁ · REGALO ENTRE TODOS',
+      title: 'Déjale un recuerdo para una de sus mañanas.',
+      lede: 'Cada mañana a las 7:00 a. m., su impresora en Miami imprimirá el clima, un recuerdo nuestro y un reto de dominó. Escribe el tuyo abajo y mira cómo quedará en papel térmico.',
+      reqSection: 'LO ESENCIAL',
+      nameLbl: 'Tu nombre <span class="hint">(como Papá te conoce)</span>',
+      relLbl: 'Relación', relFamily: 'Familia', relFriend: 'Amigo / Amiga', relOther: 'Otro',
+      relDetLbl: 'Detalle <span class="hint">(opcional)</span>',
+      langLbl: 'Idioma del ticket',
+      memLbl: 'Tu recuerdo o mensaje',
+      optSection: 'OPCIONAL (LE DA UN TOQUE ESPECIAL)',
+      photoLbl: 'Foto <span class="hint">(opcional · se imprime en blanco y negro estilo periódico)</span>',
+      ypLbl: 'Año / Lugar <span class="hint">(opcional)</span>',
+      dateLbl: 'Fecha especial <span class="hint">(opcional)</span>',
+      contactLbl: 'WhatsApp o correo <span class="hint">(opcional · no se imprime)</span>',
+      previewBtn: 'Ver vista previa',
+      submitBtn: 'Enviar mi recuerdo',
+      doneTitle: '¡Recuerdo guardado!',
+      doneDesc: 'Gracias por ser parte de los 55 de Papá. Saldrá impreso en su escritorio una mañana pronto.',
+      anotherBtn: 'Enviar otro recuerdo',
+      previewHeading: 'VISTA PREVIA DEL TICKET (80 MM)',
+      previewCaption: 'Así saldrá exactamente en la impresora térmica de Papá.',
+      footerLeft: 'CLUB 55 · HECHO PARA PAPÁ ENTRE TODOS',
+      demoLink: 'Ver impresora virtual',
+      rendering: 'Generando vista previa…',
+      sending: 'Enviando…',
+      err: 'No se pudo procesar. Revisa los campos e intenta de nuevo.'
+    },
+    en: {
+      eyebrow: 'DAD’S 55TH · A GIFT FROM ALL OF US',
+      title: 'Leave a memory for one of his mornings.',
+      lede: 'Every morning at 7:00 a.m., his desk printer in Miami will print the weather, a memory from us, and a domino puzzle. Write yours below and preview how it will look on thermal paper.',
+      reqSection: 'THE BASICS',
+      nameLbl: 'Your name <span class="hint">(how Dad knows you)</span>',
+      relLbl: 'Relationship', relFamily: 'Family', relFriend: 'Friend', relOther: 'Other',
+      relDetLbl: 'Detail <span class="hint">(optional)</span>',
+      langLbl: 'Ticket language',
+      memLbl: 'Your memory or note',
+      optSection: 'OPTIONAL (MAKES IT EXTRA SPECIAL)',
+      photoLbl: 'Photo <span class="hint">(optional · printed in crisp newspaper-style B&W)</span>',
+      ypLbl: 'Year / Place <span class="hint">(optional)</span>',
+      dateLbl: 'Preferred date <span class="hint">(optional)</span>',
+      contactLbl: 'WhatsApp or email <span class="hint">(optional · never printed)</span>',
+      previewBtn: 'Preview thermal ticket',
+      submitBtn: 'Send my memory',
+      doneTitle: 'Memory saved!',
+      doneDesc: 'Thank you for being part of Dad’s 55th. It will print on his desk one morning soon.',
+      anotherBtn: 'Send another memory',
+      previewHeading: 'THERMAL TICKET PREVIEW (80 MM)',
+      previewCaption: 'This is the exact 576px receipt that will print on Dad’s desk.',
+      footerLeft: 'CLUB 55 · MADE FOR DAD BY ALL OF US',
+      demoLink: 'Virtual printer demo',
+      rendering: 'Rendering preview…',
+      sending: 'Sending…',
+      err: 'Could not save. Please check the fields and try again.'
+    }
+  };
+  let uiLang = 'es';
+  let previewUrlObj = null;
+
+  function setLang(l) {
+    uiLang = l;
+    document.documentElement.lang = l;
+    $('btn-es').setAttribute('aria-pressed', l === 'es');
+    $('btn-en').setAttribute('aria-pressed', l === 'en');
+    $('language').value = l;
+    document.querySelectorAll('[data-t]').forEach(el => {
+      const k = el.dataset.t;
+      if (T[l][k] !== undefined) el.innerHTML = T[l][k];
+    });
+    $('name').placeholder = l === 'es' ? 'Ej. Tío Carlos' : 'E.g. Uncle Carlos';
+    $('relationship_detail').placeholder = l === 'es' ? 'Ej. Hermano, universidad' : 'E.g. Brother, college';
+    $('memory').placeholder = l === 'es' ? 'Una anécdota, un chiste interno, un gracias…' : 'A favorite story, inside joke, or thank you…';
+    $('year_place').placeholder = l === 'es' ? 'Ej. Maracaibo, 1989' : 'E.g. Maracaibo, 1989';
+    $('contact').placeholder = l === 'es' ? 'Para avisarte cuando se imprima' : 'So we can text you when it prints';
+    loadPreview();
+  }
+
+  async function loadPreview() {
+    $('preview-btn').disabled = true;
+    $('status-msg').textContent = '';
+    $('status-msg').className = 'status-msg';
+    try {
+      const fd = new FormData($('memory-form'));
+      const res = await fetch('/api/preview', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error(await res.text());
+      const blob = await res.blob();
+      if (previewUrlObj) URL.revokeObjectURL(previewUrlObj);
+      previewUrlObj = URL.createObjectURL(blob);
+      $('preview-img').src = previewUrlObj;
+    } catch (e) {
+      $('status-msg').textContent = T[uiLang].err;
+      $('status-msg').className = 'status-msg err';
+    } finally {
+      $('preview-btn').disabled = false;
+    }
+  }
+
+  $('btn-es').onclick = () => setLang('es');
+  $('btn-en').onclick = () => setLang('en');
+  $('preview-btn').onclick = loadPreview;
+  $('photo').onchange = loadPreview;
+  $('language').onchange = loadPreview;
+  $('memory').oninput = () => { $('char-count').textContent = `${$('memory').value.length} / 400`; };
+
+  $('memory-form').onsubmit = async (e) => {
+    e.preventDefault();
+    $('submit-btn').disabled = true;
+    $('status-msg').textContent = T[uiLang].sending;
+    $('status-msg').className = 'status-msg';
+    try {
+      const fd = new FormData($('memory-form'));
+      const res = await fetch('/api/memories', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      $('preview-img').src = data.preview_url + '?t=' + Date.now();
+      $('memory-form').classList.add('hidden');
+      $('done-box').classList.remove('hidden');
+    } catch (err) {
+      $('status-msg').textContent = T[uiLang].err;
+      $('status-msg').className = 'status-msg err';
+    } finally {
+      $('submit-btn').disabled = false;
+    }
+  };
+
+  $('another-btn').onclick = () => {
+    $('memory-form').reset();
+    $('language').value = uiLang;
+    $('char-count').textContent = '0 / 400';
+    $('done-box').classList.add('hidden');
+    $('memory-form').classList.remove('hidden');
+    loadPreview();
+  };
+
+  loadPreview();
+})();
+</script>
+</body>
+</html>
