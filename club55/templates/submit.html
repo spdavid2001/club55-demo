@@ -237,6 +237,8 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
   let debounceTimer = null;
   let preparedPhotoBlob = null;
   let preparedPhotoName = '';
+  let photoPrepPromise = Promise.resolve();
+  let photoPrepSeq = 0;
   let previewSeq = 0;
 
   async function preparePhoto(file) {
@@ -305,6 +307,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
     $('status-msg').textContent = '';
     $('status-msg').className = 'status-msg';
     try {
+      await photoPrepPromise;
       const fd = buildFormData();
       const res = await fetch('/api/preview', { method: 'POST', body: fd });
       if (!res.ok) throw new Error(await extractError(res));
@@ -330,24 +333,32 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
   $('btn-es').onclick = () => setLang('es');
   $('btn-en').onclick = () => setLang('en');
   $('preview-btn').onclick = loadPreview;
-  $('photo').onchange = async () => {
+  $('photo').onchange = () => {
     const file = $('photo').files && $('photo').files[0];
+    const seq = ++photoPrepSeq;
     if (file) {
       $('clear-photo-btn').classList.remove('hidden');
-      const prep = await preparePhoto(file);
-      preparedPhotoBlob = prep ? prep.blob : null;
-      preparedPhotoName = prep ? prep.name : '';
+      preparedPhotoBlob = null;
+      preparedPhotoName = '';
+      photoPrepPromise = preparePhoto(file).then(prep => {
+        if (seq !== photoPrepSeq) return;
+        preparedPhotoBlob = prep ? prep.blob : null;
+        preparedPhotoName = prep ? prep.name : '';
+      });
     } else {
       preparedPhotoBlob = null;
       preparedPhotoName = '';
+      photoPrepPromise = Promise.resolve();
       $('clear-photo-btn').classList.add('hidden');
     }
     loadPreview();
   };
   $('clear-photo-btn').onclick = () => {
+    ++photoPrepSeq;
     $('photo').value = '';
     preparedPhotoBlob = null;
     preparedPhotoName = '';
+    photoPrepPromise = Promise.resolve();
     $('clear-photo-btn').classList.add('hidden');
     loadPreview();
   };
@@ -368,6 +379,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
     $('status-msg').textContent = T[uiLang].sending;
     $('status-msg').className = 'status-msg';
     try {
+      await photoPrepPromise;
       const fd = buildFormData();
       const res = await fetch('/api/memories', { method: 'POST', body: fd });
       if (!res.ok) throw new Error(await extractError(res));
