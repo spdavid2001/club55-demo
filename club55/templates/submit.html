@@ -703,6 +703,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
     pills.innerHTML = '';
     if (n > 1) {
       pills.classList.remove('hidden');
+      $('preview-heading').textContent = `${tr.previewHeading} · #1`;
       savedResults.forEach((item, idx) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -710,12 +711,14 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
         if (idx === 0) b.className = 'active';
         b.onclick = () => {
           pills.querySelectorAll('button').forEach((btn, i) => btn.classList.toggle('active', i === idx));
+          $('preview-heading').textContent = `${T[uiLang].previewHeading} · #${idx + 1}`;
           if (item.preview_url) $('preview-img').src = item.preview_url + '?t=' + Date.now();
         };
         pills.appendChild(b);
       });
     } else {
       pills.classList.add('hidden');
+      $('preview-heading').textContent = tr.previewHeading;
     }
     if (savedResults[0] && savedResults[0].preview_url) {
       $('preview-img').src = savedResults[0].preview_url + '?t=' + Date.now();
