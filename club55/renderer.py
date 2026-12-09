@@ -19,16 +19,12 @@ except ImportError:
     pass
 
 from .news import NewsItem
-from .puzzles import DominoPuzzle, puzzle_for_date
+from .puzzles import MiniSudoku, sudoku_for_date
 from .weather import DEFAULT_WEATHER, WeatherSummary
 
 TICKET_WIDTH = 576
 MARGIN = 35
 CONTENT_WIDTH = TICKET_WIDTH - 2 * MARGIN  # 506 px
-
-# Photos may use the full printable width (72 mm) and up to ~9 cm of height.
-PHOTO_MAX_WIDTH = TICKET_WIDTH  # 576 px
-PHOTO_MAX_HEIGHT = 720  # px at 203 dpi, about 9 cm
 
 FONTS_DIR = Path(__file__).parent / "fonts"
 
@@ -101,7 +97,7 @@ class TicketPayload:
     photo_png: bytes | None = None  # already dithered 1-bit PNG or raw image bytes
     ticket_date: date | None = None
     weather: WeatherSummary = DEFAULT_WEATHER
-    puzzle: DominoPuzzle | None = None
+    puzzle: MiniSudoku | None = None
     memory_index: int = 1
     memory_total: int = 1
     ticket_number: int = 1
@@ -152,7 +148,7 @@ Image.MAX_IMAGE_PIXELS = MAX_PHOTO_PIXELS
 
 
 def dither_photo_to_1bit_png(
-    raw_bytes: bytes, *, max_width: int = PHOTO_MAX_WIDTH, max_height: int = PHOTO_MAX_HEIGHT
+    raw_bytes: bytes, *, max_width: int = CONTENT_WIDTH, max_height: int = 440
 ) -> bytes:
     """Auto-orient, resize, contrast-boost, and Atkinson-dither a photo to 1-bit PNG."""
     with Image.open(io.BytesIO(raw_bytes)) as opened:
@@ -278,12 +274,54 @@ def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.ImageFont, 
     return lines
 
 
+def _draw_mini_sudoku(
+    draw: ImageDraw.ImageDraw,
+    grid: tuple[tuple[int, ...], ...],
+    top_y: int,
+) -> int:
+    """Draw a crisp pen-writable 6x6 Mini Sudoku grid (2x3 boxes), returning bottom y."""
+    cell_w = 68
+    cell_h = 54
+    grid_w = cell_w * 6  # 408 px
+    grid_h = cell_h * 6  # 324 px
+    x0 = (TICKET_WIDTH - grid_w) // 2
+    y0 = top_y
+
+    draw.rectangle([x0, y0, x0 + grid_w, y0 + grid_h], fill=255)
+
+    # Inner grid lines (thin 1px) and box dividers (thick 3px)
+    for c in range(7):
+        x = x0 + c * cell_w
+        thick = 3 if c % 3 == 0 else 1
+        draw.rectangle([x - thick // 2, y0 - 1, x + (thick - 1) // 2, y0 + grid_h + 1], fill=0)
+    for r in range(7):
+        y = y0 + r * cell_h
+        thick = 3 if r % 2 == 0 else 1
+        draw.rectangle([x0 - 1, y - thick // 2, x0 + grid_w + 1, y + (thick - 1) // 2], fill=0)
+
+    num_font = _load_font(30, bold=True)
+    for r in range(6):
+        for c in range(6):
+            val = grid[r][c]
+            if not val:
+                continue
+            txt = str(val)
+            bbox = draw.textbbox((0, 0), txt, font=num_font)
+            tw = bbox[2] - bbox[0]
+            th = bbox[3] - bbox[1]
+            cx = x0 + c * cell_w + (cell_w - tw) / 2 - bbox[0]
+            cy = y0 + r * cell_h + (cell_h - th) / 2 - bbox[1]
+            draw.text((cx, cy), txt, fill=0, font=num_font)
+
+    return y0 + grid_h
+
+
 def render_ticket_image(payload: TicketPayload) -> Image.Image:
     """Render a full 576px 1-bit monochrome thermal ticket."""
     spanish = payload.language != "en"
     tr = (lambda es, en: es if spanish else en)
     day = payload.ticket_date or date.today()
-    puzzle = payload.puzzle or puzzle_for_date(day)
+    puzzle = payload.puzzle or sudoku_for_date(day)
     weather = payload.weather or DEFAULT_WEATHER
 
     scratch = Image.new("L", (TICKET_WIDTH, 3400), 255)
@@ -345,8 +383,7 @@ def render_ticket_image(payload: TicketPayload) -> Image.Image:
     center(tr("DESPACHO DIARIO", "DAILY DISPATCH"), 25, bold=True)
     palm = _palm_illustration().convert("L")
     scratch.paste(palm, ((TICKET_WIDTH - palm.width) // 2, y))
-    y += palm.height + 8
-    center(tr("UN POQUITO DE NOSOTROS, PARA TI.", "A LITTLE BIT OF US, FOR YOU."), 18)
+    y += palm.height + 6
     rule()
 
     # Date + time
@@ -389,20 +426,19 @@ def render_ticket_image(payload: TicketPayload) -> Image.Image:
     if payload.photo_png:
         try:
             with Image.open(io.BytesIO(payload.photo_png)) as opened:
-                if opened.mode == "1" and opened.width <= PHOTO_MAX_WIDTH:
+                if opened.mode == "1" and opened.width <= CONTENT_WIDTH:
                     photo_1bit = opened.copy()
                 else:
                     raw = dither_photo_to_1bit_png(payload.photo_png)
                     with Image.open(io.BytesIO(raw)) as dimg:
                         photo_1bit = dimg.copy()
             px = (TICKET_WIDTH - photo_1bit.width) // 2
-            # Subtle 2px frame, unless the photo runs edge to edge
-            if photo_1bit.width <= TICKET_WIDTH - 8:
-                draw.rectangle(
-                    [px - 2, y - 2, px + photo_1bit.width + 1, y + photo_1bit.height + 1],
-                    outline=0,
-                    width=2,
-                )
+            # Subtle 2px frame around photo
+            draw.rectangle(
+                [px - 2, y - 2, px + photo_1bit.width + 1, y + photo_1bit.height + 1],
+                outline=0,
+                width=2,
+            )
             scratch.paste(photo_1bit.convert("L"), (px, y))
             y += photo_1bit.height + 16
         except Exception:
@@ -411,23 +447,11 @@ def render_ticket_image(payload: TicketPayload) -> Image.Image:
     wrap(payload.memory.strip(), 23)
     rule()
 
-    # Domino puzzle
+    # Daily 6x6 Mini Sudoku
     heading(puzzle.title_es if spanish else puzzle.title_en)
-    left(tr("En la mesa ya salieron:", "Already played on the table:"), 21)
-    y += 2
-    tile_w = 74 if len(puzzle.table_tiles) <= 4 else 64
-    gap = 16 if len(puzzle.table_tiles) <= 4 else 10
-    for i, (a, b) in enumerate(puzzle.table_tiles):
-        _draw_domino(draw, a, b, MARGIN + i * (tile_w + gap), y, tile_w)
-    y += int(round(tile_w * 0.52)) + 16
-
-    f_hand = _load_font(21)
-    hand_label = tr("En tu mano tienes", "In your hand")
-    draw.text((MARGIN, y + 8), hand_label, fill=0, font=f_hand)
-    _draw_domino(draw, puzzle.hand_tile[0], puzzle.hand_tile[1], MARGIN + 270, y, 74)
-    y += int(round(74 * 0.52)) + 16
-
-    wrap(puzzle.question_es if spanish else puzzle.question_en, 22)
+    wrap(puzzle.subtitle_es if spanish else puzzle.subtitle_en, 19)
+    y += 8
+    y = _draw_mini_sudoku(draw, puzzle.grid, y) + 16
     rule()
 
     # Footer
@@ -440,16 +464,22 @@ def render_ticket_image(payload: TicketPayload) -> Image.Image:
     )
     rule()
 
-    # Upside-down answer
-    ans = puzzle.answer_es if spanish else puzzle.answer_en
-    ans_font = _load_font(20)
-    ans_w = int(draw.textlength(ans, font=ans_font)) + 20
-    ans_strip = Image.new("L", (min(TICKET_WIDTH, max(ans_w, 200)), 34), 255)
+    # Upside-down Mini Sudoku solution (two compact lines of 3 rows each)
+    sol_rows = ["".join(str(v) for v in row[:3]) + " " + "".join(str(v) for v in row[3:]) for row in puzzle.solution]
+    ans_lines = (
+        tr("Solución:", "Solution:") + "  " + " | ".join(sol_rows[:3]),
+        "           " + " | ".join(sol_rows[3:]),
+    )
+    ans_font = _load_font(17)
+    strip_h = 56
+    ans_strip = Image.new("L", (TICKET_WIDTH, strip_h), 255)
     ad = ImageDraw.Draw(ans_strip)
-    ad.text(((ans_strip.width - draw.textlength(ans, font=ans_font)) / 2, 4), ans, fill=0, font=ans_font)
+    for idx_line, line_txt in enumerate(ans_lines):
+        tw = draw.textlength(line_txt, font=ans_font)
+        ad.text(((TICKET_WIDTH - tw) / 2, 4 + idx_line * 24), line_txt, fill=0, font=ans_font)
     ans_rot = ans_strip.rotate(180)
-    scratch.paste(ans_rot, ((TICKET_WIDTH - ans_rot.width) // 2, y))
-    y += 48
+    scratch.paste(ans_rot, (0, y))
+    y += strip_h + 10
 
     cropped = scratch.crop((0, 0, TICKET_WIDTH, y))
     return cropped.point(lambda p: 0 if p < 150 else 255, mode="1")

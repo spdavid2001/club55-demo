@@ -291,22 +291,47 @@ def test_news_fetch_never_raises(monkeypatch):
     assert news.fetch_daily_news("es") == []
 
 
-def test_audit_hardening_emoji_honeypot_stale_jobs_and_big_photos(tmp_path: Path, monkeypatch):
+def test_audit_hardening_emoji_honeypot_stale_jobs_and_mini_sudoku(tmp_path: Path, monkeypatch):
     from datetime import datetime, timedelta, timezone
-    from club55.renderer import PHOTO_MAX_HEIGHT, PHOTO_MAX_WIDTH, sanitize_thermal_text
+    from club55.puzzles import sudoku_for_date
+    from club55.renderer import sanitize_thermal_text
 
     # Emoji sanitization preserves Spanish accents and converts hearts cleanly
     assert sanitize_thermal_text("¡Feliz 55 Daniel! ❤️🎉🎂") == "¡Feliz 55 Daniel! <3"
     assert sanitize_thermal_text("Niño, pingüino, acción · 79°F") == "Niño, pingüino, acción · 79°F"
 
-    # Bigger photos up to full 576px width and 720px height
-    portrait = Image.new("RGB", (1000, 1400), color=(120, 150, 180))
-    buf = io.BytesIO()
-    portrait.save(buf, format="JPEG")
-    dithered = dither_photo_to_1bit_png(buf.getvalue())
-    with Image.open(io.BytesIO(dithered)) as dim:
-        assert dim.width <= PHOTO_MAX_WIDTH
-        assert dim.height == PHOTO_MAX_HEIGHT
+    # Daily 6x6 Mini Sudoku has valid 1-6 rows/cols/2x3 boxes and a unique solution
+    def count_solutions(grid: list[list[int]], limit: int = 2) -> int:
+        empties = [(r, c) for r in range(6) for c in range(6) if grid[r][c] == 0]
+        if not empties:
+            return 1
+        r, c = empties[0]
+        used = set(grid[r]) | {grid[i][c] for i in range(6)}
+        br, bc = (r // 2) * 2, (c // 3) * 3
+        for dr in range(2):
+            for dc in range(3):
+                used.add(grid[br + dr][bc + dc])
+        total = 0
+        for d in range(1, 7):
+            if d in used:
+                continue
+            grid[r][c] = d
+            total += count_solutions(grid, limit - total)
+            grid[r][c] = 0
+            if total >= limit:
+                return total
+        return total
+
+    for offset in range(6):
+        s = sudoku_for_date(date(2026, 12, 9 + offset))
+        assert len(s.grid) == 6 and all(len(r) == 6 for r in s.grid)
+        for r in range(6):
+            assert sorted(s.solution[r]) == [1, 2, 3, 4, 5, 6]
+            assert sorted(s.solution[i][r] for i in range(6)) == [1, 2, 3, 4, 5, 6]
+            for c in range(6):
+                if s.grid[r][c]:
+                    assert s.grid[r][c] == s.solution[r][c]
+        assert count_solutions([list(r) for r in s.grid]) == 1
 
     # Honeypot drops spam silently without saving
     store = Club55Store(sqlite_path=str(tmp_path / "hardening.db"))
