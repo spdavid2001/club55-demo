@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 import hashlib
 import hmac
@@ -196,6 +197,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
 
         today_miami = datetime.now(MIAMI_TZ).date()
         lang = "en" if language == "en" else "es"
+        news = await asyncio.to_thread(_todays_news, lang)
         payload = TicketPayload(
             name=name.strip() or ("Tu nombre" if lang != "en" else "Your name"),
             relationship=relationship if relationship in ("family", "friend", "other") else "family",
@@ -212,7 +214,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             memory_index=1,
             memory_total=55,
             ticket_number=1,
-            news=_todays_news(lang),
+            news=news,
         )
         img = render_ticket_image(payload)
         return Response(content=image_to_png_bytes(img), media_type="image/png")
