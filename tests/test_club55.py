@@ -289,3 +289,43 @@ def test_news_fetch_never_raises(monkeypatch):
 
     monkeypatch.setattr(news.httpx, "Client", Boom)
     assert news.fetch_daily_news("es") == []
+
+
+def test_audit_hardening_emoji_honeypot_stale_jobs_and_big_photos(tmp_path: Path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from club55.renderer import PHOTO_MAX_HEIGHT, PHOTO_MAX_WIDTH, sanitize_thermal_text
+
+    # Emoji sanitization preserves Spanish accents and converts hearts cleanly
+    assert sanitize_thermal_text("¡Feliz 55 Daniel! ❤️🎉🎂") == "¡Feliz 55 Daniel! <3"
+    assert sanitize_thermal_text("Niño, pingüino, acción · 79°F") == "Niño, pingüino, acción · 79°F"
+
+    # Bigger photos up to full 576px width and 720px height
+    portrait = Image.new("RGB", (1000, 1400), color=(120, 150, 180))
+    buf = io.BytesIO()
+    portrait.save(buf, format="JPEG")
+    dithered = dither_photo_to_1bit_png(buf.getvalue())
+    with Image.open(io.BytesIO(dithered)) as dim:
+        assert dim.width <= PHOTO_MAX_WIDTH
+        assert dim.height == PHOTO_MAX_HEIGHT
+
+    # Honeypot drops spam silently without saving
+    store = Club55Store(sqlite_path=str(tmp_path / "hardening.db"))
+    client = TestClient(create_app(store=store))
+    spam = client.post(
+        "/api/memories",
+        data={"name": "Bot", "relationship": "other", "memory": "Buy stuff", "website": "https://spam.example"},
+    )
+    assert spam.status_code == 201
+    assert store.list_memories() == []
+
+    # Stale 'sent' job is automatically re-queued on next printer poll
+    job = store.enqueue_print_job(memory_id="", label="stale test", width=576, height=10, raster_b64="AAAA")
+    claimed = store.claim_next_print_job()
+    assert claimed and claimed.id == job.id
+    assert store.claim_next_print_job() is None
+
+    old_ts = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+    store._execute("UPDATE club55_print_jobs SET sent_at = ? WHERE id = ?", (old_ts, job.id))
+    reclaimed = store.claim_next_print_job()
+    assert reclaimed and reclaimed.id == job.id
+

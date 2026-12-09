@@ -7,8 +7,16 @@ from dataclasses import dataclass
 from datetime import date
 import io
 from pathlib import Path
+import unicodedata
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+try:
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+except ImportError:
+    pass
 
 from .news import NewsItem
 from .puzzles import DominoPuzzle, puzzle_for_date
@@ -17,6 +25,10 @@ from .weather import DEFAULT_WEATHER, WeatherSummary
 TICKET_WIDTH = 576
 MARGIN = 35
 CONTENT_WIDTH = TICKET_WIDTH - 2 * MARGIN  # 506 px
+
+# Photos may use the full printable width (72 mm) and up to ~9 cm of height.
+PHOTO_MAX_WIDTH = TICKET_WIDTH  # 576 px
+PHOTO_MAX_HEIGHT = 720  # px at 203 dpi, about 9 cm
 
 FONTS_DIR = Path(__file__).parent / "fonts"
 
@@ -140,7 +152,7 @@ Image.MAX_IMAGE_PIXELS = MAX_PHOTO_PIXELS
 
 
 def dither_photo_to_1bit_png(
-    raw_bytes: bytes, *, max_width: int = CONTENT_WIDTH, max_height: int = 440
+    raw_bytes: bytes, *, max_width: int = PHOTO_MAX_WIDTH, max_height: int = PHOTO_MAX_HEIGHT
 ) -> bytes:
     """Auto-orient, resize, contrast-boost, and Atkinson-dither a photo to 1-bit PNG."""
     with Image.open(io.BytesIO(raw_bytes)) as opened:
@@ -199,7 +211,46 @@ def _format_date(day: date, spanish: bool) -> str:
     return f"{_DAYS_EN[day.weekday()]}, {_MONTHS_EN[day.month]} {day.day}, {day.year}"
 
 
+_SYMBOL_FALLBACKS = {
+    "\u2764": "<3",
+    "\u2665": "<3",
+    "\u2763": "<3",
+    "\U0001f49b": "<3",
+    "\U0001f499": "<3",
+    "\U0001f49a": "<3",
+    "\U0001f49c": "<3",
+    "\U0001f90d": "<3",
+    "\U0001f9e1": "<3",
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+}
+
+
+def sanitize_thermal_text(text: str) -> str:
+    """Strip emoji/unsupported glyphs that render as tofu boxes in Liberation fonts."""
+    out: list[str] = []
+    for ch in text or "":
+        if ch in ("\n", "\r", "\t"):
+            out.append(ch)
+            continue
+        if ch in _SYMBOL_FALLBACKS:
+            out.append(_SYMBOL_FALLBACKS[ch])
+            continue
+        cp = ord(ch)
+        # Drop astral-plane emoji, variation selectors, ZWJ, and misc dingbats/pictographs
+        if cp > 0xFFFF or cp in (0x200D, 0xFE0E, 0xFE0F) or 0x2600 <= cp <= 0x27BF:
+            continue
+        cat = unicodedata.category(ch)
+        if cat in ("Cs", "Co", "Cn") or (cat == "So" and cp > 0x00FF):
+            continue
+        out.append(ch)
+    return "".join(out)
+
+
 def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.ImageFont, max_w: int) -> list[str]:
+    text = sanitize_thermal_text(text)
     lines: list[str] = []
     for paragraph in (text or "").splitlines():
         words = paragraph.split()
@@ -253,7 +304,7 @@ def render_ticket_image(payload: TicketPayload) -> Image.Image:
     def left(text: str, size: int = 23, *, bold: bool = False) -> None:
         nonlocal y
         f = _load_font(size, bold=bold)
-        draw.text((MARGIN, y), text, fill=0, font=f)
+        draw.text((MARGIN, y), sanitize_thermal_text(text), fill=0, font=f)
         y += size + 9
 
     def wrap(text: str, size: int = 23, *, bold: bool = False) -> None:
@@ -338,19 +389,20 @@ def render_ticket_image(payload: TicketPayload) -> Image.Image:
     if payload.photo_png:
         try:
             with Image.open(io.BytesIO(payload.photo_png)) as opened:
-                if opened.mode == "1" and opened.width <= CONTENT_WIDTH:
+                if opened.mode == "1" and opened.width <= PHOTO_MAX_WIDTH:
                     photo_1bit = opened.copy()
                 else:
                     raw = dither_photo_to_1bit_png(payload.photo_png)
                     with Image.open(io.BytesIO(raw)) as dimg:
                         photo_1bit = dimg.copy()
             px = (TICKET_WIDTH - photo_1bit.width) // 2
-            # Subtle 2px frame around photo
-            draw.rectangle(
-                [px - 2, y - 2, px + photo_1bit.width + 1, y + photo_1bit.height + 1],
-                outline=0,
-                width=2,
-            )
+            # Subtle 2px frame, unless the photo runs edge to edge
+            if photo_1bit.width <= TICKET_WIDTH - 8:
+                draw.rectangle(
+                    [px - 2, y - 2, px + photo_1bit.width + 1, y + photo_1bit.height + 1],
+                    outline=0,
+                    width=2,
+                )
             scratch.paste(photo_1bit.convert("L"), (px, y))
             y += photo_1bit.height + 16
         except Exception:

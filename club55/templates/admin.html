@@ -41,8 +41,12 @@ code{background:var(--wash);padding:2px 6px;border-radius:4px;font-size:13px;wor
 .login-box{max-width:360px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px}
 .login-box input{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;margin:10px 0 14px}
 .hidden{display:none!important}
-dialog{border:1px solid var(--line);border-radius:10px;padding:16px;max-width:420px}
+dialog{border:1px solid var(--line);border-radius:10px;padding:16px;max-width:460px;width:92vw}
 dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.edit-form label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+.edit-form input,.edit-form select,.edit-form textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:14px}
+.edit-form textarea{min-height:96px;resize:vertical}
+.edit-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
 </head>
 <body>
@@ -111,10 +115,65 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
 
 <dialog id="preview-dlg">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-    <strong>576px Thermal Receipt</strong>
+    <strong>576px Thermal Receipt (Live)</strong>
     <button class="btn" id="close-dlg">Close</button>
   </div>
   <img id="dlg-img" alt="Ticket preview">
+</dialog>
+
+<dialog id="edit-dlg">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+    <strong>Edit Memory</strong>
+    <button class="btn" id="close-edit-dlg">Close</button>
+  </div>
+  <form id="edit-form" class="edit-form">
+    <input type="hidden" id="edit-id">
+    <label for="edit-name">Name</label>
+    <input id="edit-name" type="text" maxlength="80" required>
+    <div class="edit-row">
+      <div>
+        <label for="edit-rel">Relationship</label>
+        <select id="edit-rel">
+          <option value="family">Family</option>
+          <option value="friend">Friend</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div>
+        <label for="edit-rel-detail">Detail</label>
+        <input id="edit-rel-detail" type="text" maxlength="60">
+      </div>
+    </div>
+    <label for="edit-memory">Memory</label>
+    <textarea id="edit-memory" maxlength="500" required></textarea>
+    <div class="edit-row">
+      <div>
+        <label for="edit-yp">Year / Place</label>
+        <input id="edit-yp" type="text" maxlength="80">
+      </div>
+      <div>
+        <label for="edit-lang">Language</label>
+        <select id="edit-lang">
+          <option value="es">Español</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+    </div>
+    <div class="edit-row">
+      <div>
+        <label for="edit-date">Preferred Date</label>
+        <input id="edit-date" type="date">
+      </div>
+      <div>
+        <label for="edit-order">Queue Order</label>
+        <input id="edit-order" type="number" step="1">
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button type="button" class="btn" id="cancel-edit-btn">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
 </dialog>
 
 <script>
@@ -156,6 +215,18 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
       $('printer-status').textContent = 'Printer not connected yet';
     }
 
+    const counts = {
+      all: state.memories.length,
+      pending: state.memories.filter(m => m.status === 'pending').length,
+      approved: state.memories.filter(m => m.status === 'approved').length,
+      printed: state.memories.filter(m => m.status === 'printed').length,
+    };
+    document.querySelectorAll('#tabs button').forEach(b => {
+      const f = b.dataset.f;
+      const label = f[0].toUpperCase() + f.slice(1);
+      b.textContent = `${label} (${counts[f] ?? 0})`;
+    });
+
     const mems = state.memories.filter(m => filter === 'all' || m.status === filter);
     $('mem-list').innerHTML = mems.length ? mems.map(m => `
       <div class="mem">
@@ -165,6 +236,7 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
             <strong>${esc(m.name)}</strong>
             <span>(${esc(m.relationship)}${m.relationship_detail ? ' · ' + esc(m.relationship_detail) : ''})</span>
             <span>${esc(m.language.toUpperCase())}</span>
+            <span>· #${esc(m.queue_order)}</span>
             ${m.year_place ? `<span>· ${esc(m.year_place)}</span>` : ''}
             ${m.preferred_date ? `<span>· Date: ${esc(m.preferred_date)}</span>` : ''}
             ${m.has_photo ? '<span>· [Photo]</span>' : ''}
@@ -174,6 +246,7 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
         </div>
         <div class="mem-actions">
           <button class="btn" data-act="preview" data-id="${esc(m.id)}">Preview</button>
+          <button class="btn" data-act="edit" data-id="${esc(m.id)}">Edit</button>
           ${m.status !== 'approved' ? `<button class="btn btn-primary" data-act="approve" data-id="${esc(m.id)}">Approve</button>` : ''}
           <button class="btn" data-act="print" data-id="${esc(m.id)}">Print Now</button>
           <button class="btn btn-danger" data-act="delete" data-id="${esc(m.id)}">Delete</button>
@@ -223,6 +296,28 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
     await refresh();
   };
   $('close-dlg').onclick = () => $('preview-dlg').close();
+  $('close-edit-dlg').onclick = () => $('edit-dlg').close();
+  $('cancel-edit-btn').onclick = () => $('edit-dlg').close();
+
+  $('edit-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const id = $('edit-id').value;
+    await api(`/api/admin/memories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        name: $('edit-name').value.trim(),
+        relationship: $('edit-rel').value,
+        relationship_detail: $('edit-rel-detail').value.trim(),
+        memory: $('edit-memory').value.trim(),
+        year_place: $('edit-yp').value.trim(),
+        language: $('edit-lang').value,
+        preferred_date: $('edit-date').value,
+        queue_order: Number($('edit-order').value || 0),
+      }),
+    });
+    $('edit-dlg').close();
+    await refresh();
+  };
 
   $('tabs').onclick = (e) => {
     if (!e.target.dataset.f) return;
@@ -235,8 +330,21 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
     const { act, id } = e.target.dataset || {};
     if (!act || !id) return;
     if (act === 'preview') {
-      $('dlg-img').src = `/api/memories/${id}/ticket.png?t=${Date.now()}`;
+      $('dlg-img').src = `/api/memories/${id}/ticket.png?live=1&t=${Date.now()}`;
       $('preview-dlg').showModal();
+    } else if (act === 'edit') {
+      const m = state.memories.find(x => x.id === id);
+      if (!m) return;
+      $('edit-id').value = m.id;
+      $('edit-name').value = m.name || '';
+      $('edit-rel').value = m.relationship || 'family';
+      $('edit-rel-detail').value = m.relationship_detail || '';
+      $('edit-memory').value = m.memory || '';
+      $('edit-yp').value = m.year_place || '';
+      $('edit-lang').value = m.language || 'es';
+      $('edit-date').value = m.preferred_date || '';
+      $('edit-order').value = m.queue_order ?? 0;
+      $('edit-dlg').showModal();
     } else if (act === 'approve') {
       await api(`/api/admin/memories/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) });
       await refresh();

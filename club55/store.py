@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import base64
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import os
 from pathlib import Path
 import sqlite3
 from typing import Any
 import uuid
+
+
+STALE_SENT_SECONDS = 300
 
 
 def _utc_now() -> str:
@@ -421,27 +424,73 @@ class Club55Store:
         )
         return job
 
-    def claim_next_print_job(self) -> PrintJobRecord | None:
+    def requeue_stale_sent_jobs(self, *, max_age_seconds: int = STALE_SENT_SECONDS) -> int:
+        """Re-queue jobs stuck in 'sent' (no SetResponse received, e.g. Wi-Fi drop)."""
+        cutoff = (datetime.now(timezone.utc) - timedelta(seconds=max_age_seconds)).isoformat()
         rows = self._execute(
-            """
-            SELECT id, memory_id, label, width, height, raster_b64, status, error_code, created_at, sent_at, completed_at
-            FROM club55_print_jobs
-            WHERE status = 'queued'
-            ORDER BY created_at ASC
-            LIMIT 1
-            """
+            "SELECT id FROM club55_print_jobs WHERE status = 'sent' AND sent_at != '' AND sent_at < ?",
+            (cutoff,),
         )
         if not rows:
-            return None
-        job = self._row_to_job(rows[0])
-        now = _utc_now()
+            return 0
         self._execute(
-            "UPDATE club55_print_jobs SET status = 'sent', sent_at = ? WHERE id = ?",
-            (now, job.id),
+            "UPDATE club55_print_jobs SET status = 'queued', sent_at = '' "
+            "WHERE status = 'sent' AND sent_at != '' AND sent_at < ?",
+            (cutoff,),
         )
-        job.status = "sent"
-        job.sent_at = now
-        return job
+        return len(rows)
+
+    def claim_next_print_job(self) -> PrintJobRecord | None:
+        self.requeue_stale_sent_jobs()
+        now = _utc_now()
+        if self.is_postgres:
+            rows = self._execute(
+                """
+                UPDATE club55_print_jobs
+                SET status = 'sent', sent_at = ?
+                WHERE id = (
+                    SELECT id FROM club55_print_jobs
+                    WHERE status = 'queued'
+                    ORDER BY created_at ASC
+                    LIMIT 1
+                    FOR UPDATE SKIP LOCKED
+                )
+                RETURNING id, memory_id, label, width, height, raster_b64, status, error_code, created_at, sent_at, completed_at
+                """,
+                (now,),
+            )
+            return self._row_to_job(rows[0]) if rows else None
+
+        conn = self._connect()
+        try:
+            cur = conn.cursor()
+            cur.execute("BEGIN IMMEDIATE")
+            cur.execute(
+                """
+                SELECT id, memory_id, label, width, height, raster_b64, status, error_code, created_at, sent_at, completed_at
+                FROM club55_print_jobs
+                WHERE status = 'queued'
+                ORDER BY created_at ASC
+                LIMIT 1
+                """
+            )
+            row = cur.fetchone()
+            if not row:
+                conn.rollback()
+                return None
+            job = self._row_to_job(tuple(row))
+            cur.execute(
+                "UPDATE club55_print_jobs SET status = 'sent', sent_at = ? WHERE id = ? AND status = 'queued'",
+                (now, job.id),
+            )
+            conn.commit()
+            if cur.rowcount == 0:
+                return None
+            job.status = "sent"
+            job.sent_at = now
+            return job
+        finally:
+            conn.close()
 
     def complete_print_job(self, job_id: str, *, success: bool, error_code: str = "") -> None:
         now = _utc_now()

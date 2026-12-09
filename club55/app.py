@@ -219,8 +219,13 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         year_place: str = Form(""),
         preferred_date: str = Form(""),
         contact: str = Form(""),
+        website: str = Form(""),
         photo: UploadFile | None = File(None),
     ) -> JSONResponse:
+        if website.strip():
+            # Invisible honeypot triggered by automated spam; succeed silently without storing.
+            return JSONResponse({"id": "ignored", "status": "pending", "preview_url": ""}, status_code=201)
+
         clean_name = name.strip()
         clean_memory = memory.strip()
         if not clean_name or len(clean_name) > 80:
@@ -261,11 +266,11 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         )
 
     @app.get("/api/memories/{memory_id}/ticket.png")
-    def memory_ticket_png(memory_id: str) -> Response:
+    def memory_ticket_png(memory_id: str, live: bool = False) -> Response:
         mem = get_store().get_memory(memory_id)
         if not mem:
             raise HTTPException(status_code=404, detail="Memory not found")
-        img = _render_memory_ticket(mem, live_weather=False)
+        img = _render_memory_ticket(mem, live_weather=live)
         return Response(content=image_to_png_bytes(img), media_type="image/png")
 
     # --- Admin Auth ---
