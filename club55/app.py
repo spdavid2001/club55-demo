@@ -65,17 +65,22 @@ def _cookie_token(password: str) -> str:
     return hmac.new(password.encode("utf-8"), b"club55-admin-session-v1", hashlib.sha256).hexdigest()
 
 
-def _verify_admin(request: Request) -> None:
+def _is_admin(request: Request) -> bool:
     pw = _admin_password()
     if not pw:
-        raise HTTPException(status_code=503, detail="ADMIN_PASSWORD is not configured")
+        return False
     hdr = request.headers.get("x-admin-password", "")
     if hdr and hmac.compare_digest(hdr, pw):
-        return
+        return True
     cookie = request.cookies.get("club55_admin", "")
-    if cookie and hmac.compare_digest(cookie, _cookie_token(pw)):
-        return
-    raise HTTPException(status_code=401, detail="Admin authentication required")
+    return bool(cookie and hmac.compare_digest(cookie, _cookie_token(pw)))
+
+
+def _verify_admin(request: Request) -> None:
+    if not _admin_password():
+        raise HTTPException(status_code=503, detail="ADMIN_PASSWORD is not configured")
+    if not _is_admin(request):
+        raise HTTPException(status_code=401, detail="Admin authentication required")
 
 
 def _verify_printer_token(request: Request) -> None:
@@ -99,11 +104,12 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
     def _todays_news(language: str) -> tuple:
         """Fetch today's headlines once per day and language, so reprints match."""
         st = get_store()
-        key = f"news:{datetime.now(MIAMI_TZ).date().isoformat()}:{language}"
+        lang = "en" if language == "en" else "es"
+        key = f"news:{datetime.now(MIAMI_TZ).date().isoformat()}:{lang}"
         cached = st.get_meta(key, "")
         if cached:
             return tuple(news_from_json(cached))
-        items = fetch_daily_news(language)
+        items = fetch_daily_news(lang)
         if items:
             st.set_meta(key, news_to_json(items))
         return tuple(items)
@@ -266,11 +272,12 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         )
 
     @app.get("/api/memories/{memory_id}/ticket.png")
-    def memory_ticket_png(memory_id: str, live: bool = False) -> Response:
+    def memory_ticket_png(memory_id: str, request: Request, live: bool = False) -> Response:
         mem = get_store().get_memory(memory_id)
         if not mem:
             raise HTTPException(status_code=404, detail="Memory not found")
-        img = _render_memory_ticket(mem, live_weather=live)
+        use_live = live and _is_admin(request)
+        img = _render_memory_ticket(mem, live_weather=use_live)
         return Response(content=image_to_png_bytes(img), media_type="image/png")
 
     # --- Admin Auth ---
