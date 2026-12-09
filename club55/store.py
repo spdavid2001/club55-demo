@@ -520,6 +520,29 @@ class Club55Store:
         )
         return True
 
+    def update_queued_jobs_for_memory(
+        self, memory_id: str, *, label: str, width: int, height: int, raster_b64: str
+    ) -> int:
+        rows = self._execute(
+            "SELECT id FROM club55_print_jobs WHERE memory_id = ? AND status = 'queued'",
+            (memory_id,),
+        )
+        if not rows:
+            return 0
+        self._execute(
+            "UPDATE club55_print_jobs SET label = ?, width = ?, height = ?, raster_b64 = ? "
+            "WHERE memory_id = ? AND status = 'queued'",
+            (label, width, height, raster_b64, memory_id),
+        )
+        return len(rows)
+
+    def has_queued_jobs_for_memory(self, memory_id: str) -> bool:
+        rows = self._execute(
+            "SELECT 1 FROM club55_print_jobs WHERE memory_id = ? AND status = 'queued' LIMIT 1",
+            (memory_id,),
+        )
+        return bool(rows)
+
     def list_print_jobs(self, limit: int = 40) -> list[PrintJobRecord]:
         rows = self._execute(
             """

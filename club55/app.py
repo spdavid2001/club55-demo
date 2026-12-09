@@ -323,10 +323,21 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
 
     @app.patch("/api/admin/memories/{memory_id}", dependencies=[Depends(_verify_admin)])
     def admin_update_memory(memory_id: str, patch: MemoryPatch) -> dict[str, Any]:
+        st = get_store()
         fields = {k: v for k, v in patch.model_dump().items() if v is not None}
-        updated = get_store().update_memory(memory_id, fields)
+        updated = st.update_memory(memory_id, fields)
         if not updated:
             raise HTTPException(status_code=404, detail="Memory not found")
+        if st.has_queued_jobs_for_memory(memory_id):
+            img = _render_memory_ticket(updated, live_weather=True)
+            w, h, b64 = image_to_epson_raster_b64(img)
+            st.update_queued_jobs_for_memory(
+                memory_id,
+                label=f"Memory from {updated.name}",
+                width=w,
+                height=h,
+                raster_b64=b64,
+            )
         return updated.to_dict()
 
     @app.delete("/api/admin/memories/{memory_id}", dependencies=[Depends(_verify_admin)])
