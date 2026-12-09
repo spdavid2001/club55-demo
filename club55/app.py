@@ -139,7 +139,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             memory_total=total,
             ticket_number=ticket_number or int(st.get_meta("ticket_counter", "0") or "0") + 1,
             **({"weather": weather} if weather is not None else {}),
-            news=_todays_news(mem.language) if live_weather else (),
+            news=_todays_news(mem.language),
         )
         return render_ticket_image(payload)
 
@@ -195,14 +195,15 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
                     raise HTTPException(status_code=400, detail="Unsupported image format") from exc
 
         today_miami = datetime.now(MIAMI_TZ).date()
+        lang = "en" if language == "en" else "es"
         payload = TicketPayload(
-            name=name.strip() or ("Tu nombre" if language != "en" else "Your name"),
+            name=name.strip() or ("Tu nombre" if lang != "en" else "Your name"),
             relationship=relationship if relationship in ("family", "friend", "other") else "family",
             relationship_detail=relationship_detail.strip(),
-            language="en" if language == "en" else "es",
+            language=lang,
             memory=memory.strip() or (
                 "Escribe tu mensajito arriba para verlo aquí."
-                if language != "en"
+                if lang != "en"
                 else "Write your note above to preview it here."
             ),
             year_place=year_place.strip(),
@@ -211,6 +212,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             memory_index=1,
             memory_total=55,
             ticket_number=1,
+            news=_todays_news(lang),
         )
         img = render_ticket_image(payload)
         return Response(content=image_to_png_bytes(img), media_type="image/png")
