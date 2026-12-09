@@ -65,17 +65,22 @@ def _cookie_token(password: str) -> str:
     return hmac.new(password.encode("utf-8"), b"club55-admin-session-v1", hashlib.sha256).hexdigest()
 
 
-def _verify_admin(request: Request) -> None:
+def _is_admin(request: Request) -> bool:
     pw = _admin_password()
     if not pw:
-        raise HTTPException(status_code=503, detail="ADMIN_PASSWORD is not configured")
+        return False
     hdr = request.headers.get("x-admin-password", "")
     if hdr and hmac.compare_digest(hdr, pw):
-        return
+        return True
     cookie = request.cookies.get("club55_admin", "")
-    if cookie and hmac.compare_digest(cookie, _cookie_token(pw)):
-        return
-    raise HTTPException(status_code=401, detail="Admin authentication required")
+    return bool(cookie and hmac.compare_digest(cookie, _cookie_token(pw)))
+
+
+def _verify_admin(request: Request) -> None:
+    if not _admin_password():
+        raise HTTPException(status_code=503, detail="ADMIN_PASSWORD is not configured")
+    if not _is_admin(request):
+        raise HTTPException(status_code=401, detail="Admin authentication required")
 
 
 def _verify_printer_token(request: Request) -> None:
@@ -99,11 +104,12 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
     def _todays_news(language: str) -> tuple:
         """Fetch today's headlines once per day and language, so reprints match."""
         st = get_store()
-        key = f"news:{datetime.now(MIAMI_TZ).date().isoformat()}:{language}"
+        lang = "en" if language == "en" else "es"
+        key = f"news:{datetime.now(MIAMI_TZ).date().isoformat()}:{lang}"
         cached = st.get_meta(key, "")
         if cached:
             return tuple(news_from_json(cached))
-        items = fetch_daily_news(language)
+        items = fetch_daily_news(lang)
         if items:
             st.set_meta(key, news_to_json(items))
         return tuple(items)
@@ -219,8 +225,13 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         year_place: str = Form(""),
         preferred_date: str = Form(""),
         contact: str = Form(""),
+        website: str = Form(""),
         photo: UploadFile | None = File(None),
     ) -> JSONResponse:
+        if website.strip():
+            # Invisible honeypot triggered by automated spam; succeed silently without storing.
+            return JSONResponse({"id": "ignored", "status": "pending", "preview_url": ""}, status_code=201)
+
         clean_name = name.strip()
         clean_memory = memory.strip()
         if not clean_name or len(clean_name) > 80:
@@ -261,11 +272,12 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         )
 
     @app.get("/api/memories/{memory_id}/ticket.png")
-    def memory_ticket_png(memory_id: str) -> Response:
+    def memory_ticket_png(memory_id: str, request: Request, live: bool = False) -> Response:
         mem = get_store().get_memory(memory_id)
         if not mem:
             raise HTTPException(status_code=404, detail="Memory not found")
-        img = _render_memory_ticket(mem, live_weather=False)
+        use_live = live and _is_admin(request)
+        img = _render_memory_ticket(mem, live_weather=use_live)
         return Response(content=image_to_png_bytes(img), media_type="image/png")
 
     # --- Admin Auth ---
@@ -311,10 +323,21 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
 
     @app.patch("/api/admin/memories/{memory_id}", dependencies=[Depends(_verify_admin)])
     def admin_update_memory(memory_id: str, patch: MemoryPatch) -> dict[str, Any]:
+        st = get_store()
         fields = {k: v for k, v in patch.model_dump().items() if v is not None}
-        updated = get_store().update_memory(memory_id, fields)
+        updated = st.update_memory(memory_id, fields)
         if not updated:
             raise HTTPException(status_code=404, detail="Memory not found")
+        if st.has_queued_jobs_for_memory(memory_id):
+            img = _render_memory_ticket(updated, live_weather=True)
+            w, h, b64 = image_to_epson_raster_b64(img)
+            st.update_queued_jobs_for_memory(
+                memory_id,
+                label=f"Memory from {updated.name}",
+                width=w,
+                height=h,
+                raster_b64=b64,
+            )
         return updated.to_dict()
 
     @app.delete("/api/admin/memories/{memory_id}", dependencies=[Depends(_verify_admin)])

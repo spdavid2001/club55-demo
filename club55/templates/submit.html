@@ -33,8 +33,10 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--brass);outline-o
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:520px){.row2{grid-template-columns:1fr}}
 .counter{display:block;text-align:right;font-size:12px;color:var(--muted);margin-top:4px}
-.file-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;background:#fff}
-.file-box input{font-size:13px;max-width:100%}
+.file-box{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;background:#fff}
+.file-box input{font-size:13px;max-width:100%;flex:1;min-width:180px}
+.btn-clear{border:1px solid var(--line);background:var(--wash);color:var(--ink);border-radius:6px;padding:5px 10px;font-size:12.5px;font-weight:600}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
 details.extras{margin-top:18px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 14px}
 details.extras summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
 details.extras summary::-webkit-details-marker{display:none}
@@ -105,8 +107,10 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
 
         <label class="field" for="photo" data-t="photoLbl">¿Tienes una foto? <span class="hint">(opcional · sale en blanco y negro retro)</span></label>
         <div class="file-box">
-          <input id="photo" name="photo" type="file" accept="image/*">
+          <input id="photo" name="photo" type="file" accept="image/*,.heic,.heif">
+          <button type="button" class="btn-clear hidden" id="clear-photo-btn" data-t="clearPhoto">Quitar foto</button>
         </div>
+        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
         <details class="extras">
           <summary data-t="extrasSummary">Más detalles opcionales (año, fecha especial, idioma…)</summary>
@@ -181,6 +185,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       langLbl: 'Idioma del ticket',
       memLbl: 'Tu recuerdo o mensaje',
       photoLbl: '¿Tienes una foto? <span class="hint">(opcional · sale en blanco y negro retro)</span>',
+      clearPhoto: 'Quitar foto',
       extrasSummary: 'Más detalles opcionales (año, fecha especial, idioma…)',
       ypLbl: 'Año o lugar <span class="hint">(opcional)</span>',
       dateLbl: '¿Alguna fecha especial? <span class="hint">(opcional)</span>',
@@ -208,6 +213,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       langLbl: 'Ticket language',
       memLbl: 'Your memory or note',
       photoLbl: 'Got a photo? <span class="hint">(optional · prints in retro B&W)</span>',
+      clearPhoto: 'Remove photo',
       extrasSummary: 'More optional details (year, special date, language…)',
       ypLbl: 'Year or place <span class="hint">(optional)</span>',
       dateLbl: 'Any special date? <span class="hint">(optional)</span>',
@@ -229,6 +235,53 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
   let uiLang = 'es';
   let previewUrlObj = null;
   let debounceTimer = null;
+  let preparedPhotoBlob = null;
+  let preparedPhotoName = '';
+  let photoPrepPromise = Promise.resolve();
+  let photoPrepSeq = 0;
+  let previewSeq = 0;
+
+  async function preparePhoto(file) {
+    if (!file) return null;
+    // Resize/compress in browser so large phone photos stay well under Vercel's 4.5 MB body limit
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxDim = 1200;
+      const scale = Math.min(maxDim / bitmap.width, maxDim / bitmap.height, 1);
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      bitmap.close();
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+      if (blob) return { blob, name: (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg' };
+    } catch (_) {
+      // Fall back to original file (e.g. HEIC on browsers without native ImageBitmap decode)
+    }
+    return { blob: file, name: file.name || 'photo.jpg' };
+  }
+
+  function buildFormData() {
+    const fd = new FormData($('memory-form'));
+    fd.delete('photo');
+    if (preparedPhotoBlob) {
+      fd.append('photo', preparedPhotoBlob, preparedPhotoName || 'photo.jpg');
+    }
+    return fd;
+  }
+
+  async function extractError(res) {
+    try {
+      const data = await res.json();
+      if (data && data.detail) return String(data.detail);
+    } catch (_) {}
+    return T[uiLang].err;
+  }
 
   function setLang(l) {
     uiLang = l;
@@ -249,22 +302,26 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
   }
 
   async function loadPreview() {
+    const seq = ++previewSeq;
     $('preview-btn').disabled = true;
     $('status-msg').textContent = '';
     $('status-msg').className = 'status-msg';
     try {
-      const fd = new FormData($('memory-form'));
+      await photoPrepPromise;
+      const fd = buildFormData();
       const res = await fetch('/api/preview', { method: 'POST', body: fd });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) throw new Error(await extractError(res));
       const blob = await res.blob();
+      if (seq !== previewSeq) return;
       if (previewUrlObj) URL.revokeObjectURL(previewUrlObj);
       previewUrlObj = URL.createObjectURL(blob);
       $('preview-img').src = previewUrlObj;
     } catch (e) {
-      $('status-msg').textContent = T[uiLang].err;
+      if (seq !== previewSeq) return;
+      $('status-msg').textContent = e.message || T[uiLang].err;
       $('status-msg').className = 'status-msg err';
     } finally {
-      $('preview-btn').disabled = false;
+      if (seq === previewSeq) $('preview-btn').disabled = false;
     }
   }
 
@@ -276,7 +333,35 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
   $('btn-es').onclick = () => setLang('es');
   $('btn-en').onclick = () => setLang('en');
   $('preview-btn').onclick = loadPreview;
-  $('photo').onchange = loadPreview;
+  $('photo').onchange = () => {
+    const file = $('photo').files && $('photo').files[0];
+    const seq = ++photoPrepSeq;
+    if (file) {
+      $('clear-photo-btn').classList.remove('hidden');
+      preparedPhotoBlob = null;
+      preparedPhotoName = '';
+      photoPrepPromise = preparePhoto(file).then(prep => {
+        if (seq !== photoPrepSeq) return;
+        preparedPhotoBlob = prep ? prep.blob : null;
+        preparedPhotoName = prep ? prep.name : '';
+      });
+    } else {
+      preparedPhotoBlob = null;
+      preparedPhotoName = '';
+      photoPrepPromise = Promise.resolve();
+      $('clear-photo-btn').classList.add('hidden');
+    }
+    loadPreview();
+  };
+  $('clear-photo-btn').onclick = () => {
+    ++photoPrepSeq;
+    $('photo').value = '';
+    preparedPhotoBlob = null;
+    preparedPhotoName = '';
+    photoPrepPromise = Promise.resolve();
+    $('clear-photo-btn').classList.add('hidden');
+    loadPreview();
+  };
   $('relationship').onchange = loadPreview;
   $('language').onchange = loadPreview;
   $('name').oninput = schedulePreview;
@@ -289,19 +374,21 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
 
   $('memory-form').onsubmit = async (e) => {
     e.preventDefault();
+    if ($('submit-btn').disabled) return;
     $('submit-btn').disabled = true;
     $('status-msg').textContent = T[uiLang].sending;
     $('status-msg').className = 'status-msg';
     try {
-      const fd = new FormData($('memory-form'));
+      await photoPrepPromise;
+      const fd = buildFormData();
       const res = await fetch('/api/memories', { method: 'POST', body: fd });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) throw new Error(await extractError(res));
       const data = await res.json();
-      $('preview-img').src = data.preview_url + '?t=' + Date.now();
+      if (data.preview_url) $('preview-img').src = data.preview_url + '?t=' + Date.now();
       $('memory-form').classList.add('hidden');
       $('done-box').classList.remove('hidden');
     } catch (err) {
-      $('status-msg').textContent = T[uiLang].err;
+      $('status-msg').textContent = err.message || T[uiLang].err;
       $('status-msg').className = 'status-msg err';
     } finally {
       $('submit-btn').disabled = false;
@@ -310,6 +397,9 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
 
   $('another-btn').onclick = () => {
     $('memory-form').reset();
+    preparedPhotoBlob = null;
+    preparedPhotoName = '';
+    $('clear-photo-btn').classList.add('hidden');
     $('language').value = uiLang;
     $('char-count').textContent = '0 / 400';
     $('done-box').classList.add('hidden');

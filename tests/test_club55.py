@@ -289,3 +289,68 @@ def test_news_fetch_never_raises(monkeypatch):
 
     monkeypatch.setattr(news.httpx, "Client", Boom)
     assert news.fetch_daily_news("es") == []
+
+
+def test_audit_hardening_emoji_honeypot_stale_jobs_and_mini_sudoku(tmp_path: Path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from club55.puzzles import sudoku_for_date
+    from club55.renderer import sanitize_thermal_text
+
+    # Emoji sanitization preserves Spanish accents and converts hearts cleanly
+    assert sanitize_thermal_text("¡Feliz 55 Daniel! ❤️🎉🎂") == "¡Feliz 55 Daniel! <3"
+    assert sanitize_thermal_text("Niño, pingüino, acción · 79°F") == "Niño, pingüino, acción · 79°F"
+
+    # Daily 6x6 Mini Sudoku has valid 1-6 rows/cols/2x3 boxes and a unique solution
+    def count_solutions(grid: list[list[int]], limit: int = 2) -> int:
+        empties = [(r, c) for r in range(6) for c in range(6) if grid[r][c] == 0]
+        if not empties:
+            return 1
+        r, c = empties[0]
+        used = set(grid[r]) | {grid[i][c] for i in range(6)}
+        br, bc = (r // 2) * 2, (c // 3) * 3
+        for dr in range(2):
+            for dc in range(3):
+                used.add(grid[br + dr][bc + dc])
+        total = 0
+        for d in range(1, 7):
+            if d in used:
+                continue
+            grid[r][c] = d
+            total += count_solutions(grid, limit - total)
+            grid[r][c] = 0
+            if total >= limit:
+                return total
+        return total
+
+    for offset in range(6):
+        s = sudoku_for_date(date(2026, 12, 9 + offset))
+        assert len(s.grid) == 6 and all(len(r) == 6 for r in s.grid)
+        for r in range(6):
+            assert sorted(s.solution[r]) == [1, 2, 3, 4, 5, 6]
+            assert sorted(s.solution[i][r] for i in range(6)) == [1, 2, 3, 4, 5, 6]
+            for c in range(6):
+                if s.grid[r][c]:
+                    assert s.grid[r][c] == s.solution[r][c]
+        assert count_solutions([list(r) for r in s.grid]) == 1
+
+    # Honeypot drops spam silently without saving
+    store = Club55Store(sqlite_path=str(tmp_path / "hardening.db"))
+    client = TestClient(create_app(store=store))
+    spam = client.post(
+        "/api/memories",
+        data={"name": "Bot", "relationship": "other", "memory": "Buy stuff", "website": "https://spam.example"},
+    )
+    assert spam.status_code == 201
+    assert store.list_memories() == []
+
+    # Stale 'sent' job is automatically re-queued on next printer poll
+    job = store.enqueue_print_job(memory_id="", label="stale test", width=576, height=10, raster_b64="AAAA")
+    claimed = store.claim_next_print_job()
+    assert claimed and claimed.id == job.id
+    assert store.claim_next_print_job() is None
+
+    old_ts = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+    store._execute("UPDATE club55_print_jobs SET sent_at = ? WHERE id = ?", (old_ts, job.id))
+    reclaimed = store.claim_next_print_job()
+    assert reclaimed and reclaimed.id == job.id
+
