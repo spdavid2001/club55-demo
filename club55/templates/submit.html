@@ -24,26 +24,41 @@ h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-1.2px;font-we
 .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:start}
 @media(max-width:820px){.grid{grid-template-columns:1fr}}
 .card{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:24px}
-label.field{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
+label.field{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
 label.field:first-child{margin-top:0}
 .hint{font-size:12.5px;color:var(--muted);font-weight:400}
 input[type=text],input[type=date],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px}
-textarea{min-height:118px;resize:vertical}
+textarea{min-height:108px;resize:vertical}
 input:focus,textarea:focus,select:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:var(--accent)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:520px){.row2{grid-template-columns:1fr}}
 .counter{display:block;text-align:right;font-size:12px;color:var(--muted);margin-top:4px}
 .file-box{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;background:#fff}
-.file-box input{font-size:13px;max-width:100%;flex:1;min-width:180px}
+.file-box input{font-size:13px;max-width:100%;flex:1;min-width:160px}
+.photo-thumb{width:46px;height:46px;object-fit:cover;border-radius:6px;border:1px solid var(--line);flex:none}
+.photo-name{font-size:13px;color:var(--muted);flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn-clear{border:1px solid var(--line);background:var(--wash);color:var(--ink);border-radius:6px;padding:5px 10px;font-size:12.5px;font-weight:600}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
-details.extras{margin-top:18px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 14px}
+.entries{margin-top:16px;display:flex;flex-direction:column;gap:14px}
+.mem-entry{position:relative}
+.entries.multi .mem-entry{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;transition:border-color .15s ease,box-shadow .15s ease}
+.entries.multi .mem-entry.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(51,91,71,.14)}
+.mem-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--wash)}
+.mem-title{font-size:13px;font-weight:700;letter-spacing:.4px;color:var(--accent);text-transform:uppercase}
+.mem-head-actions{display:flex;align-items:center;gap:6px}
+.mem-badge-saved{font-size:12px;font-weight:700;color:var(--accent);background:var(--wash);padding:3px 8px;border-radius:999px}
+.btn-mini{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600}
+.btn-mini:hover{background:var(--wash)}
+.btn-mini.danger{color:var(--err)}
+.batch-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.batch-bar .btn-mini{padding:8px 12px;font-size:13px;background:#fff}
+details.extras{margin-top:16px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 14px}
 details.extras summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
 details.extras summary::-webkit-details-marker{display:none}
 details.extras summary::after{content:'▾';font-size:14px;transition:transform .15s ease}
 details.extras[open] summary::after{transform:rotate(180deg)}
 details.extras .extras-body{margin-top:12px;padding-top:12px;border-top:1px solid var(--wash)}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
 .btn{border:0;border-radius:8px;padding:12px 18px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn-primary{background:var(--accent);color:var(--button-ink);flex:1;min-width:180px}
 .btn-secondary{background:var(--wash);color:var(--ink);border:1px solid var(--line)}
@@ -51,13 +66,19 @@ details.extras .extras-body{margin-top:12px;padding-top:12px;border-top:1px soli
 .status-msg{margin-top:12px;font-size:14px;min-height:20px}
 .status-msg.err{color:var(--err)}
 .preview-panel{position:sticky;top:20px;text-align:center}
-.preview-panel h2{font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.preview-panel h2{font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.preview-pills{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.preview-pills button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:600}
+.preview-pills button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .receipt-frame{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px;box-shadow:0 10px 28px rgba(32,44,41,.1);display:inline-block;max-width:100%}
 .receipt-frame img{display:block;width:100%;max-width:340px;height:auto;image-rendering:pixelated}
 .preview-caption{font-size:13px;color:var(--muted);margin-top:10px}
 .done-box{text-align:center;padding:16px 6px}
 .done-box h2{margin:0 0 8px;color:var(--accent)}
 .done-box p{color:var(--muted);margin:0 0 18px}
+.done-pills{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.done-pills button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.done-pills button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .hidden{display:none!important}
 footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--muted)}
 footer a{color:var(--accent);text-decoration:none;font-weight:600}
@@ -82,7 +103,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
 
   <div class="grid">
     <div class="card">
-      <form id="memory-form">
+      <form id="memory-form" novalidate>
         <label class="field" for="name" data-t="nameLbl">¿Quién escribe? <span class="hint">(como Daniel te conoce)</span></label>
         <input id="name" name="name" type="text" maxlength="80" required placeholder="Ej. Carlos, Ana, El Primo…">
 
@@ -101,31 +122,19 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
           </div>
         </div>
 
-        <label class="field" for="memory" data-t="memLbl">Tu recuerdo o mensaje</label>
-        <textarea id="memory" name="memory" maxlength="400" required placeholder="Una anécdota, un chiste interno, algo que le quieras decir por sus 55…"></textarea>
-        <span class="counter" id="char-count">0 / 400</span>
+        <input class="hp" type="text" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
-        <label class="field" for="photo" data-t="photoLbl">¿Tienes una foto? <span class="hint">(opcional · sale en blanco y negro retro)</span></label>
-        <div class="file-box">
-          <input id="photo" name="photo" type="file" accept="image/*,.heic,.heif">
-          <button type="button" class="btn-clear hidden" id="clear-photo-btn" data-t="clearPhoto">Quitar foto</button>
+        <div id="memories-list" class="entries"></div>
+
+        <div class="batch-bar">
+          <button type="button" class="btn-mini" id="add-memory-btn" data-t="addMemoryBtn">+ Agregar otro recuerdo</button>
+          <button type="button" class="btn-mini" id="bulk-photos-btn" data-t="bulkPhotosBtn">Subir varias fotos a la vez</button>
+          <input type="file" id="bulk-photos-input" class="hidden" multiple accept="image/*,.heic,.heif">
         </div>
-        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
         <details class="extras">
-          <summary data-t="extrasSummary">Más detalles opcionales (año, fecha especial, idioma…)</summary>
+          <summary data-t="extrasSummary">Más opciones (contacto privado, idioma del ticket…)</summary>
           <div class="extras-body">
-            <div class="row2">
-              <div>
-                <label class="field" for="year_place" data-t="ypLbl">Año o lugar <span class="hint">(opcional)</span></label>
-                <input id="year_place" name="year_place" type="text" maxlength="80" placeholder="Ej. Maracaibo, 1989">
-              </div>
-              <div>
-                <label class="field" for="preferred_date" data-t="dateLbl">¿Alguna fecha especial? <span class="hint">(opcional)</span></label>
-                <input id="preferred_date" name="preferred_date" type="date">
-              </div>
-            </div>
-
             <div class="row2">
               <div>
                 <label class="field" for="contact" data-t="contactLbl">WhatsApp o correo <span class="hint">(privado)</span></label>
@@ -150,14 +159,16 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       </form>
 
       <div id="done-box" class="done-box hidden">
-        <h2 data-t="doneTitle">¡Listo, guardado!</h2>
-        <p data-t="doneDesc">Mil gracias por sumarte al regalo de Daniel. Pronto le saldrá impreso una mañana.</p>
+        <h2 id="done-title" data-t="doneTitle">¡Listo, guardado!</h2>
+        <p id="done-desc" data-t="doneDesc">Mil gracias por sumarte al regalo de Daniel. Pronto le saldrá impreso una mañana.</p>
+        <div id="done-pills" class="done-pills hidden"></div>
         <button type="button" class="btn btn-secondary" id="another-btn" data-t="anotherBtn">Dejar otro mensaje</button>
       </div>
     </div>
 
     <div class="preview-panel">
-      <h2 data-t="previewHeading">ASÍ SE VA A VER</h2>
+      <h2 id="preview-heading" data-t="previewHeading">ASÍ SE VA A VER</h2>
+      <div id="preview-pills" class="preview-pills hidden"></div>
       <div class="receipt-frame">
         <img id="preview-img" alt="Vista previa del ticket de Club 55">
       </div>
@@ -186,14 +197,22 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       memLbl: 'Tu recuerdo o mensaje',
       photoLbl: '¿Tienes una foto? <span class="hint">(opcional · sale en blanco y negro retro)</span>',
       clearPhoto: 'Quitar foto',
-      extrasSummary: 'Más detalles opcionales (año, fecha especial, idioma…)',
+      extrasSummary: 'Más opciones (contacto privado, idioma del ticket…)',
       ypLbl: 'Año o lugar <span class="hint">(opcional)</span>',
-      dateLbl: '¿Alguna fecha especial? <span class="hint">(opcional)</span>',
+      dateLbl: '¿Fecha especial? <span class="hint">(opcional)</span>',
       contactLbl: 'WhatsApp o correo <span class="hint">(privado)</span>',
+      addMemoryBtn: '+ Agregar otro recuerdo',
+      bulkPhotosBtn: 'Subir varias fotos a la vez',
       previewBtn: 'Actualizar vista previa',
       submitBtn: 'Listo, enviar',
+      submitMany: n => `Listo, enviar ${n} recuerdos`,
+      memoryCardTitle: (i, n) => `Recuerdo ${i} de ${n}`,
+      removeCard: 'Quitar',
+      savedBadge: 'Guardado ✓',
       doneTitle: '¡Listo, guardado!',
+      doneTitleMany: n => `¡Listo, ${n} recuerdos guardados!`,
       doneDesc: 'Mil gracias por sumarte al regalo de Daniel. Pronto le saldrá impreso una mañana.',
+      doneDescMany: 'Mil gracias por sumarte al regalo de Daniel. Cada recuerdo le saldrá impreso una mañana distinta.',
       anotherBtn: 'Dejar otro mensaje',
       previewHeading: 'ASÍ SE VA A VER',
       previewCaption: 'Así le saldrá impreso a Daniel en su escritorio.',
@@ -201,7 +220,13 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       demoLink: 'Ver cómo funciona',
       rendering: 'Actualizando vista previa…',
       sending: 'Enviando…',
-      err: 'Ups, algo falló. Revisa los campos e intenta de nuevo.'
+      sendingOf: (i, n) => `Enviando recuerdo ${i} de ${n}…`,
+      errName: 'Escribe tu nombre arriba.',
+      errMem: (i, multi) => multi ? `Falta escribir el mensaje en el recuerdo #${i}.` : 'Escribe tu recuerdo o mensaje.',
+      err: 'Ups, algo falló. Revisa los campos e intenta de nuevo.',
+      memPh: 'Una anécdota, un chiste interno, algo que le quieras decir por sus 55…',
+      ypPh: 'Ej. Maracaibo, 1989',
+      pillLabel: i => `#${i}`
     },
     en: {
       eyebrow: 'DANIEL’S 55TH · A PERSONALIZED GIFT',
@@ -214,14 +239,22 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       memLbl: 'Your memory or note',
       photoLbl: 'Got a photo? <span class="hint">(optional · prints in retro B&W)</span>',
       clearPhoto: 'Remove photo',
-      extrasSummary: 'More optional details (year, special date, language…)',
+      extrasSummary: 'More options (private contact, ticket language…)',
       ypLbl: 'Year or place <span class="hint">(optional)</span>',
-      dateLbl: 'Any special date? <span class="hint">(optional)</span>',
+      dateLbl: 'Special date? <span class="hint">(optional)</span>',
       contactLbl: 'WhatsApp or email <span class="hint">(private)</span>',
+      addMemoryBtn: '+ Add another memory',
+      bulkPhotosBtn: 'Upload multiple photos at once',
       previewBtn: 'Refresh preview',
       submitBtn: 'Send it',
+      submitMany: n => `Send ${n} memories`,
+      memoryCardTitle: (i, n) => `Memory ${i} of ${n}`,
+      removeCard: 'Remove',
+      savedBadge: 'Saved ✓',
       doneTitle: 'All set, saved!',
+      doneTitleMany: n => `All set, ${n} memories saved!`,
       doneDesc: 'Thanks so much for being part of Daniel’s gift. It’ll print out for him one morning soon.',
+      doneDescMany: 'Thanks so much for being part of Daniel’s gift. Each memory will print out on a different morning.',
       anotherBtn: 'Leave another note',
       previewHeading: 'LIVE PREVIEW',
       previewCaption: 'This is how it’ll print out on Daniel’s desk.',
@@ -229,17 +262,24 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       demoLink: 'See how it works',
       rendering: 'Updating preview…',
       sending: 'Sending…',
-      err: 'Something went wrong. Please check the fields and try again.'
+      sendingOf: (i, n) => `Sending memory ${i} of ${n}…`,
+      errName: 'Please enter your name above.',
+      errMem: (i, multi) => multi ? `Please write a message for memory #${i}.` : 'Please write your memory or note.',
+      err: 'Something went wrong. Please check the fields and try again.',
+      memPh: 'A favorite story, inside joke, or something for his 55th…',
+      ypPh: 'E.g. Maracaibo, 1989',
+      pillLabel: i => `#${i}`
     }
   };
+
   let uiLang = 'es';
   let previewUrlObj = null;
   let debounceTimer = null;
-  let preparedPhotoBlob = null;
-  let preparedPhotoName = '';
-  let photoPrepPromise = Promise.resolve();
-  let photoPrepSeq = 0;
   let previewSeq = 0;
+  let nextEntryId = 1;
+  let activeIndex = 0;
+  let entries = [];
+  let savedResults = [];
 
   async function preparePhoto(file) {
     if (!file) return null;
@@ -266,11 +306,65 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
     return { blob: file, name: file.name || 'photo.jpg' };
   }
 
-  function buildFormData() {
-    const fd = new FormData($('memory-form'));
-    fd.delete('photo');
-    if (preparedPhotoBlob) {
-      fd.append('photo', preparedPhotoBlob, preparedPhotoName || 'photo.jpg');
+  function makeEntry() {
+    return {
+      id: nextEntryId++,
+      memory: '',
+      year_place: '',
+      preferred_date: '',
+      rawFileName: '',
+      thumbUrl: '',
+      preparedPhotoBlob: null,
+      preparedPhotoName: '',
+      photoPrepPromise: Promise.resolve(),
+      photoPrepSeq: 0,
+      savedId: '',
+      savedPreviewUrl: ''
+    };
+  }
+
+  function revokeEntryThumb(entry) {
+    if (entry && entry.thumbUrl) {
+      URL.revokeObjectURL(entry.thumbUrl);
+      entry.thumbUrl = '';
+    }
+  }
+
+  function attachFileToEntry(entry, file, triggerPreview) {
+    const seq = ++entry.photoPrepSeq;
+    revokeEntryThumb(entry);
+    if (file) {
+      entry.rawFileName = file.name || 'photo.jpg';
+      entry.preparedPhotoBlob = null;
+      entry.preparedPhotoName = '';
+      try { entry.thumbUrl = URL.createObjectURL(file); } catch (_) { entry.thumbUrl = ''; }
+      entry.photoPrepPromise = preparePhoto(file).then(prep => {
+        if (seq !== entry.photoPrepSeq) return;
+        entry.preparedPhotoBlob = prep ? prep.blob : null;
+        entry.preparedPhotoName = prep ? prep.name : '';
+      });
+    } else {
+      entry.rawFileName = '';
+      entry.preparedPhotoBlob = null;
+      entry.preparedPhotoName = '';
+      entry.photoPrepPromise = Promise.resolve();
+    }
+    if (triggerPreview) loadPreview();
+  }
+
+  function buildFormDataFor(entry) {
+    const fd = new FormData();
+    fd.append('name', $('name').value);
+    fd.append('relationship', $('relationship').value);
+    fd.append('relationship_detail', $('relationship_detail').value);
+    fd.append('language', $('language').value);
+    fd.append('contact', $('contact').value);
+    fd.append('website', $('website').value);
+    fd.append('memory', entry.memory);
+    fd.append('year_place', entry.year_place);
+    fd.append('preferred_date', entry.preferred_date);
+    if (entry.preparedPhotoBlob) {
+      fd.append('photo', entry.preparedPhotoBlob, entry.preparedPhotoName || 'photo.jpg');
     }
     return fd;
   }
@@ -283,6 +377,224 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
     return T[uiLang].err;
   }
 
+  function updateSubmitButtonLabel() {
+    const unsaved = entries.filter(e => !e.savedId).length;
+    const count = unsaved || entries.length;
+    $('submit-btn').textContent = count > 1 ? T[uiLang].submitMany(count) : T[uiLang].submitBtn;
+  }
+
+  function renderPreviewPills() {
+    const pills = $('preview-pills');
+    const multi = entries.length > 1;
+    $('preview-heading').textContent = multi
+      ? `${T[uiLang].previewHeading} · #${activeIndex + 1}`
+      : T[uiLang].previewHeading;
+    if (!multi) {
+      pills.classList.add('hidden');
+      pills.innerHTML = '';
+      return;
+    }
+    pills.classList.remove('hidden');
+    pills.innerHTML = '';
+    entries.forEach((_, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = T[uiLang].pillLabel(idx + 1);
+      if (idx === activeIndex) b.className = 'active';
+      b.onclick = () => selectEntry(idx);
+      pills.appendChild(b);
+    });
+  }
+
+  function selectEntry(idx) {
+    if (idx < 0 || idx >= entries.length) return;
+    const changed = idx !== activeIndex;
+    activeIndex = idx;
+    document.querySelectorAll('#memories-list .mem-entry').forEach((el, i) => {
+      el.classList.toggle('active', i === activeIndex);
+    });
+    renderPreviewPills();
+    if (changed) loadPreview();
+  }
+
+  function renderEntries() {
+    const list = $('memories-list');
+    const multi = entries.length > 1;
+    const tr = T[uiLang];
+    list.classList.toggle('multi', multi);
+    list.innerHTML = '';
+    if (activeIndex >= entries.length) activeIndex = Math.max(0, entries.length - 1);
+
+    entries.forEach((entry, idx) => {
+      const card = document.createElement('div');
+      card.className = 'mem-entry' + (idx === activeIndex ? ' active' : '');
+      card.dataset.entryId = String(entry.id);
+      card.addEventListener('focusin', () => { if (activeIndex !== idx) selectEntry(idx); });
+      card.addEventListener('click', (ev) => {
+        if (ev.target.closest('button[data-remove]')) return;
+        if (activeIndex !== idx) selectEntry(idx);
+      });
+
+      if (multi) {
+        const head = document.createElement('div');
+        head.className = 'mem-head';
+        const title = document.createElement('span');
+        title.className = 'mem-title';
+        title.textContent = tr.memoryCardTitle(idx + 1, entries.length);
+        const hAct = document.createElement('div');
+        hAct.className = 'mem-head-actions';
+        if (entry.savedId) {
+          const badge = document.createElement('span');
+          badge.className = 'mem-badge-saved';
+          badge.textContent = tr.savedBadge;
+          hAct.appendChild(badge);
+        } else {
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'btn-mini danger';
+          rm.dataset.remove = '1';
+          rm.textContent = tr.removeCard;
+          rm.onclick = () => {
+            revokeEntryThumb(entry);
+            entries.splice(idx, 1);
+            if (activeIndex >= entries.length) activeIndex = Math.max(0, entries.length - 1);
+            renderEntries();
+            loadPreview();
+          };
+          hAct.appendChild(rm);
+        }
+        head.append(title, hAct);
+        card.appendChild(head);
+      }
+
+      // Memory textarea
+      const memId = idx === 0 ? 'memory' : `memory-${entry.id}`;
+      const memLbl = document.createElement('label');
+      memLbl.className = 'field';
+      memLbl.htmlFor = memId;
+      memLbl.innerHTML = tr.memLbl;
+
+      const ta = document.createElement('textarea');
+      ta.id = memId;
+      ta.maxLength = 400;
+      ta.required = true;
+      ta.placeholder = tr.memPh;
+      ta.value = entry.memory;
+      ta.disabled = Boolean(entry.savedId);
+
+      const counter = document.createElement('span');
+      counter.className = 'counter';
+      if (idx === 0) counter.id = 'char-count';
+      counter.textContent = `${entry.memory.length} / 400`;
+
+      ta.oninput = () => {
+        entry.memory = ta.value;
+        counter.textContent = `${ta.value.length} / 400`;
+        if (activeIndex !== idx) selectEntry(idx);
+        schedulePreview();
+      };
+
+      // Photo input + thumbnail + clear button
+      const photoId = idx === 0 ? 'photo' : `photo-${entry.id}`;
+      const photoLbl = document.createElement('label');
+      photoLbl.className = 'field';
+      photoLbl.htmlFor = photoId;
+      photoLbl.innerHTML = tr.photoLbl;
+
+      const fileBox = document.createElement('div');
+      fileBox.className = 'file-box';
+
+      if (entry.thumbUrl) {
+        const img = document.createElement('img');
+        img.className = 'photo-thumb';
+        img.src = entry.thumbUrl;
+        img.alt = entry.rawFileName || 'Foto';
+        fileBox.appendChild(img);
+      }
+
+      const fileInput = document.createElement('input');
+      fileInput.id = photoId;
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*,.heic,.heif';
+      fileInput.disabled = Boolean(entry.savedId);
+      if (entry.rawFileName) {
+        fileInput.classList.add('hidden');
+        const fname = document.createElement('span');
+        fname.className = 'photo-name';
+        fname.textContent = entry.rawFileName;
+        fileBox.appendChild(fname);
+      }
+      fileBox.appendChild(fileInput);
+
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'btn-clear' + (entry.rawFileName ? '' : ' hidden');
+      if (idx === 0) clearBtn.id = 'clear-photo-btn';
+      clearBtn.textContent = tr.clearPhoto;
+      clearBtn.disabled = Boolean(entry.savedId);
+      clearBtn.onclick = () => {
+        attachFileToEntry(entry, null, false);
+        renderEntries();
+        if (activeIndex === idx) loadPreview();
+      };
+      fileBox.appendChild(clearBtn);
+
+      fileInput.onchange = () => {
+        const file = fileInput.files && fileInput.files[0];
+        attachFileToEntry(entry, file || null, false);
+        activeIndex = idx;
+        renderEntries();
+        loadPreview();
+      };
+
+      // Year/place + Preferred date row
+      const row = document.createElement('div');
+      row.className = 'row2';
+
+      const ypWrap = document.createElement('div');
+      const ypId = idx === 0 ? 'year_place' : `year_place-${entry.id}`;
+      const ypLbl = document.createElement('label');
+      ypLbl.className = 'field';
+      ypLbl.htmlFor = ypId;
+      ypLbl.innerHTML = tr.ypLbl;
+      const ypInput = document.createElement('input');
+      ypInput.id = ypId;
+      ypInput.type = 'text';
+      ypInput.maxLength = 80;
+      ypInput.placeholder = tr.ypPh;
+      ypInput.value = entry.year_place;
+      ypInput.disabled = Boolean(entry.savedId);
+      ypInput.oninput = () => {
+        entry.year_place = ypInput.value;
+        if (activeIndex !== idx) selectEntry(idx);
+        schedulePreview();
+      };
+      ypWrap.append(ypLbl, ypInput);
+
+      const dtWrap = document.createElement('div');
+      const dtId = idx === 0 ? 'preferred_date' : `preferred_date-${entry.id}`;
+      const dtLbl = document.createElement('label');
+      dtLbl.className = 'field';
+      dtLbl.htmlFor = dtId;
+      dtLbl.innerHTML = tr.dateLbl;
+      const dtInput = document.createElement('input');
+      dtInput.id = dtId;
+      dtInput.type = 'date';
+      dtInput.value = entry.preferred_date;
+      dtInput.disabled = Boolean(entry.savedId);
+      dtInput.onchange = () => { entry.preferred_date = dtInput.value; };
+      dtWrap.append(dtLbl, dtInput);
+
+      row.append(ypWrap, dtWrap);
+
+      card.append(memLbl, ta, counter, photoLbl, fileBox, row);
+      list.appendChild(card);
+    });
+
+    updateSubmitButtonLabel();
+    renderPreviewPills();
+  }
+
   function setLang(l) {
     uiLang = l;
     document.documentElement.lang = l;
@@ -291,24 +603,25 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
     $('language').value = l;
     document.querySelectorAll('[data-t]').forEach(el => {
       const k = el.dataset.t;
-      if (T[l][k] !== undefined) el.innerHTML = T[l][k];
+      if (T[l][k] !== undefined && typeof T[l][k] === 'string') el.innerHTML = T[l][k];
     });
     $('name').placeholder = l === 'es' ? 'Ej. Carlos, Ana, El Primo…' : 'E.g. Carlos, Ana, Uncle Joe…';
     $('relationship_detail').placeholder = l === 'es' ? 'Ej. Hermano, universidad, vecino' : 'E.g. Brother, college, neighbor';
-    $('memory').placeholder = l === 'es' ? 'Una anécdota, un chiste interno, algo que le quieras decir por sus 55…' : 'A favorite story, inside joke, or something for his 55th…';
-    $('year_place').placeholder = l === 'es' ? 'Ej. Maracaibo, 1989' : 'E.g. Maracaibo, 1989';
     $('contact').placeholder = l === 'es' ? 'Para avisarte cuando salga' : 'So we can text you when it prints';
+    renderEntries();
     loadPreview();
   }
 
   async function loadPreview() {
+    const entry = entries[activeIndex] || entries[0];
+    if (!entry) return;
     const seq = ++previewSeq;
     $('preview-btn').disabled = true;
     $('status-msg').textContent = '';
     $('status-msg').className = 'status-msg';
     try {
-      await photoPrepPromise;
-      const fd = buildFormData();
+      await entry.photoPrepPromise;
+      const fd = buildFormDataFor(entry);
       const res = await fetch('/api/preview', { method: 'POST', body: fd });
       if (!res.ok) throw new Error(await extractError(res));
       const blob = await res.blob();
@@ -333,62 +646,118 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
   $('btn-es').onclick = () => setLang('es');
   $('btn-en').onclick = () => setLang('en');
   $('preview-btn').onclick = loadPreview;
-  $('photo').onchange = () => {
-    const file = $('photo').files && $('photo').files[0];
-    const seq = ++photoPrepSeq;
-    if (file) {
-      $('clear-photo-btn').classList.remove('hidden');
-      preparedPhotoBlob = null;
-      preparedPhotoName = '';
-      photoPrepPromise = preparePhoto(file).then(prep => {
-        if (seq !== photoPrepSeq) return;
-        preparedPhotoBlob = prep ? prep.blob : null;
-        preparedPhotoName = prep ? prep.name : '';
-      });
-    } else {
-      preparedPhotoBlob = null;
-      preparedPhotoName = '';
-      photoPrepPromise = Promise.resolve();
-      $('clear-photo-btn').classList.add('hidden');
-    }
-    loadPreview();
-  };
-  $('clear-photo-btn').onclick = () => {
-    ++photoPrepSeq;
-    $('photo').value = '';
-    preparedPhotoBlob = null;
-    preparedPhotoName = '';
-    photoPrepPromise = Promise.resolve();
-    $('clear-photo-btn').classList.add('hidden');
-    loadPreview();
-  };
   $('relationship').onchange = loadPreview;
   $('language').onchange = loadPreview;
   $('name').oninput = schedulePreview;
   $('relationship_detail').oninput = schedulePreview;
-  $('year_place').oninput = schedulePreview;
-  $('memory').oninput = () => {
-    $('char-count').textContent = `${$('memory').value.length} / 400`;
-    schedulePreview();
+
+  $('add-memory-btn').onclick = () => {
+    const entry = makeEntry();
+    entries.push(entry);
+    activeIndex = entries.length - 1;
+    renderEntries();
+    loadPreview();
+    const ta = document.getElementById(entries.length === 1 ? 'memory' : `memory-${entry.id}`);
+    if (ta) ta.focus();
   };
+
+  $('bulk-photos-btn').onclick = () => {
+    $('bulk-photos-input').value = '';
+    $('bulk-photos-input').click();
+  };
+
+  $('bulk-photos-input').onchange = () => {
+    const files = Array.from($('bulk-photos-input').files || []);
+    if (!files.length) return;
+    let startIdx = 0;
+    const first = entries[0];
+    if (entries.length === 1 && !first.memory.trim() && !first.rawFileName && !first.savedId) {
+      attachFileToEntry(first, files[0], false);
+      startIdx = 1;
+    }
+    for (let i = startIdx; i < files.length; i++) {
+      const entry = makeEntry();
+      attachFileToEntry(entry, files[i], false);
+      entries.push(entry);
+    }
+    activeIndex = startIdx === 1 ? 0 : entries.length - files.length;
+    renderEntries();
+    loadPreview();
+  };
+
+  function showDoneBox() {
+    const tr = T[uiLang];
+    const n = savedResults.length;
+    $('done-title').textContent = n > 1 ? tr.doneTitleMany(n) : tr.doneTitle;
+    $('done-desc').textContent = n > 1 ? tr.doneDescMany : tr.doneDesc;
+    const pills = $('done-pills');
+    pills.innerHTML = '';
+    if (n > 1) {
+      pills.classList.remove('hidden');
+      savedResults.forEach((item, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = tr.pillLabel(idx + 1);
+        if (idx === 0) b.className = 'active';
+        b.onclick = () => {
+          pills.querySelectorAll('button').forEach((btn, i) => btn.classList.toggle('active', i === idx));
+          if (item.preview_url) $('preview-img').src = item.preview_url + '?t=' + Date.now();
+        };
+        pills.appendChild(b);
+      });
+    } else {
+      pills.classList.add('hidden');
+    }
+    if (savedResults[0] && savedResults[0].preview_url) {
+      $('preview-img').src = savedResults[0].preview_url + '?t=' + Date.now();
+    }
+    $('preview-pills').classList.add('hidden');
+    $('memory-form').classList.add('hidden');
+    $('done-box').classList.remove('hidden');
+  }
 
   $('memory-form').onsubmit = async (e) => {
     e.preventDefault();
     if ($('submit-btn').disabled) return;
+    const tr = T[uiLang];
+    if (!$('name').value.trim()) {
+      $('status-msg').textContent = tr.errName;
+      $('status-msg').className = 'status-msg err';
+      $('name').focus();
+      return;
+    }
+    for (let i = 0; i < entries.length; i++) {
+      if (!entries[i].savedId && !entries[i].memory.trim()) {
+        $('status-msg').textContent = tr.errMem(i + 1, entries.length > 1);
+        $('status-msg').className = 'status-msg err';
+        selectEntry(i);
+        const ta = document.getElementById(i === 0 ? 'memory' : `memory-${entries[i].id}`);
+        if (ta) ta.focus();
+        return;
+      }
+    }
+
     $('submit-btn').disabled = true;
-    $('status-msg').textContent = T[uiLang].sending;
     $('status-msg').className = 'status-msg';
     try {
-      await photoPrepPromise;
-      const fd = buildFormData();
-      const res = await fetch('/api/memories', { method: 'POST', body: fd });
-      if (!res.ok) throw new Error(await extractError(res));
-      const data = await res.json();
-      if (data.preview_url) $('preview-img').src = data.preview_url + '?t=' + Date.now();
-      $('memory-form').classList.add('hidden');
-      $('done-box').classList.remove('hidden');
+      const total = entries.length;
+      for (let i = 0; i < total; i++) {
+        const entry = entries[i];
+        if (entry.savedId) continue;
+        $('status-msg').textContent = total > 1 ? tr.sendingOf(i + 1, total) : tr.sending;
+        await entry.photoPrepPromise;
+        const fd = buildFormDataFor(entry);
+        const res = await fetch('/api/memories', { method: 'POST', body: fd });
+        if (!res.ok) throw new Error(await extractError(res));
+        const data = await res.json();
+        entry.savedId = data.id || 'saved';
+        entry.savedPreviewUrl = data.preview_url || '';
+        savedResults.push({ id: entry.savedId, preview_url: entry.savedPreviewUrl });
+      }
+      showDoneBox();
     } catch (err) {
-      $('status-msg').textContent = err.message || T[uiLang].err;
+      renderEntries();
+      $('status-msg').textContent = err.message || tr.err;
       $('status-msg').className = 'status-msg err';
     } finally {
       $('submit-btn').disabled = false;
@@ -396,17 +765,20 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
   };
 
   $('another-btn').onclick = () => {
+    entries.forEach(revokeEntryThumb);
+    entries = [makeEntry()];
+    savedResults = [];
+    activeIndex = 0;
     $('memory-form').reset();
-    preparedPhotoBlob = null;
-    preparedPhotoName = '';
-    $('clear-photo-btn').classList.add('hidden');
     $('language').value = uiLang;
-    $('char-count').textContent = '0 / 400';
     $('done-box').classList.add('hidden');
     $('memory-form').classList.remove('hidden');
+    renderEntries();
     loadPreview();
   };
 
+  entries = [makeEntry()];
+  renderEntries();
   loadPreview();
 })();
 </script>
