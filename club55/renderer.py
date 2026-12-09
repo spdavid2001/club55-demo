@@ -20,6 +20,10 @@ CONTENT_WIDTH = TICKET_WIDTH - 2 * MARGIN  # 506 px
 
 FONTS_DIR = Path(__file__).parent / "fonts"
 
+# Photos may use the full printable width (72 mm) and up to ~9 cm of height.
+PHOTO_MAX_WIDTH = TICKET_WIDTH  # 576 px
+PHOTO_MAX_HEIGHT = 720  # px at 203 dpi, about 9 cm
+
 _DAYS_ES = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 _DAYS_EN = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 _MONTHS_ES = (
@@ -140,7 +144,7 @@ Image.MAX_IMAGE_PIXELS = MAX_PHOTO_PIXELS
 
 
 def dither_photo_to_1bit_png(
-    raw_bytes: bytes, *, max_width: int = CONTENT_WIDTH, max_height: int = 440
+    raw_bytes: bytes, *, max_width: int = PHOTO_MAX_WIDTH, max_height: int = PHOTO_MAX_HEIGHT
 ) -> bytes:
     """Auto-orient, resize, contrast-boost, and Atkinson-dither a photo to 1-bit PNG."""
     with Image.open(io.BytesIO(raw_bytes)) as opened:
@@ -338,19 +342,20 @@ def render_ticket_image(payload: TicketPayload) -> Image.Image:
     if payload.photo_png:
         try:
             with Image.open(io.BytesIO(payload.photo_png)) as opened:
-                if opened.mode == "1" and opened.width <= CONTENT_WIDTH:
+                if opened.mode == "1" and opened.width <= PHOTO_MAX_WIDTH:
                     photo_1bit = opened.copy()
                 else:
                     raw = dither_photo_to_1bit_png(payload.photo_png)
                     with Image.open(io.BytesIO(raw)) as dimg:
                         photo_1bit = dimg.copy()
             px = (TICKET_WIDTH - photo_1bit.width) // 2
-            # Subtle 2px frame around photo
-            draw.rectangle(
-                [px - 2, y - 2, px + photo_1bit.width + 1, y + photo_1bit.height + 1],
-                outline=0,
-                width=2,
-            )
+            # Subtle 2px frame, unless the photo runs edge to edge
+            if photo_1bit.width <= TICKET_WIDTH - 8:
+                draw.rectangle(
+                    [px - 2, y - 2, px + photo_1bit.width + 1, y + photo_1bit.height + 1],
+                    outline=0,
+                    width=2,
+                )
             scratch.paste(photo_1bit.convert("L"), (px, y))
             y += photo_1bit.height + 16
         except Exception:
