@@ -325,7 +325,7 @@ class Club55Store:
         if not existing:
             return False
         self._execute(
-            "DELETE FROM club55_print_jobs WHERE memory_id = ? AND status = 'queued'",
+            "DELETE FROM club55_print_jobs WHERE memory_id = ? AND status IN ('queued', 'sent')",
             (memory_id,),
         )
         self._execute("DELETE FROM club55_memories WHERE id = ?", (memory_id,))
@@ -428,14 +428,17 @@ class Club55Store:
         """Re-queue jobs stuck in 'sent' (no SetResponse received, e.g. Wi-Fi drop)."""
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=max_age_seconds)).isoformat()
         rows = self._execute(
-            "SELECT id FROM club55_print_jobs WHERE status = 'sent' AND sent_at != '' AND sent_at < ?",
+            "SELECT id FROM club55_print_jobs "
+            "WHERE status = 'sent' AND sent_at != '' AND sent_at < ? "
+            "AND (memory_id = '' OR memory_id IN (SELECT id FROM club55_memories))",
             (cutoff,),
         )
         if not rows:
             return 0
         self._execute(
             "UPDATE club55_print_jobs SET status = 'queued', sent_at = '' "
-            "WHERE status = 'sent' AND sent_at != '' AND sent_at < ?",
+            "WHERE status = 'sent' AND sent_at != '' AND sent_at < ? "
+            "AND (memory_id = '' OR memory_id IN (SELECT id FROM club55_memories))",
             (cutoff,),
         )
         return len(rows)
