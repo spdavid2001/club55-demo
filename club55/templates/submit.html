@@ -280,6 +280,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
   let activeIndex = 0;
   let entries = [];
   let savedResults = [];
+  let isSubmitting = false;
 
   async function preparePhoto(file) {
     if (!file) return null;
@@ -454,7 +455,9 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
           rm.className = 'btn-mini danger';
           rm.dataset.remove = '1';
           rm.textContent = tr.removeCard;
+          rm.disabled = isSubmitting;
           rm.onclick = () => {
+            if (isSubmitting) return;
             revokeEntryThumb(entry);
             entries.splice(idx, 1);
             if (activeIndex >= entries.length) activeIndex = Math.max(0, entries.length - 1);
@@ -531,8 +534,9 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       clearBtn.className = 'btn-clear' + (entry.rawFileName ? '' : ' hidden');
       if (idx === 0) clearBtn.id = 'clear-photo-btn';
       clearBtn.textContent = tr.clearPhoto;
-      clearBtn.disabled = Boolean(entry.savedId);
+      clearBtn.disabled = Boolean(entry.savedId) || isSubmitting;
       clearBtn.onclick = () => {
+        if (isSubmitting) return;
         attachFileToEntry(entry, null, false);
         renderEntries();
         if (activeIndex === idx) loadPreview();
@@ -652,6 +656,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
   $('relationship_detail').oninput = schedulePreview;
 
   $('add-memory-btn').onclick = () => {
+    if (isSubmitting) return;
     const entry = makeEntry();
     entries.push(entry);
     activeIndex = entries.length - 1;
@@ -662,11 +667,13 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
   };
 
   $('bulk-photos-btn').onclick = () => {
+    if (isSubmitting) return;
     $('bulk-photos-input').value = '';
     $('bulk-photos-input').click();
   };
 
   $('bulk-photos-input').onchange = () => {
+    if (isSubmitting) return;
     const files = Array.from($('bulk-photos-input').files || []);
     if (!files.length) return;
     let startIdx = 0;
@@ -737,12 +744,17 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       }
     }
 
+    isSubmitting = true;
     $('submit-btn').disabled = true;
+    $('add-memory-btn').disabled = true;
+    $('bulk-photos-btn').disabled = true;
+    renderEntries();
     $('status-msg').className = 'status-msg';
     try {
-      const total = entries.length;
+      const batch = entries.slice();
+      const total = batch.length;
       for (let i = 0; i < total; i++) {
-        const entry = entries[i];
+        const entry = batch[i];
         if (entry.savedId) continue;
         $('status-msg').textContent = total > 1 ? tr.sendingOf(i + 1, total) : tr.sending;
         await entry.photoPrepPromise;
@@ -756,11 +768,14 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       }
       showDoneBox();
     } catch (err) {
-      renderEntries();
       $('status-msg').textContent = err.message || tr.err;
       $('status-msg').className = 'status-msg err';
     } finally {
+      isSubmitting = false;
       $('submit-btn').disabled = false;
+      $('add-memory-btn').disabled = false;
+      $('bulk-photos-btn').disabled = false;
+      if (!$('memory-form').classList.contains('hidden')) renderEntries();
     }
   };
 
