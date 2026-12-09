@@ -223,6 +223,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       sendingOf: (i, n) => `Enviando recuerdo ${i} de ${n}…`,
       errName: 'Escribe tu nombre arriba.',
       errMem: (i, multi) => multi ? `Falta escribir el mensaje en el recuerdo #${i}.` : 'Escribe tu recuerdo o mensaje.',
+      errDate: (i, multi) => multi ? `La fecha especial del recuerdo #${i} está incompleta.` : 'La fecha especial está incompleta.',
       err: 'Ups, algo falló. Revisa los campos e intenta de nuevo.',
       memPh: 'Una anécdota, un chiste interno, algo que le quieras decir por sus 55…',
       ypPh: 'Ej. Maracaibo, 1989',
@@ -265,6 +266,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       sendingOf: (i, n) => `Sending memory ${i} of ${n}…`,
       errName: 'Please enter your name above.',
       errMem: (i, multi) => multi ? `Please write a message for memory #${i}.` : 'Please write your memory or note.',
+      errDate: (i, multi) => multi ? `The special date for memory #${i} is incomplete.` : 'The special date is incomplete.',
       err: 'Something went wrong. Please check the fields and try again.',
       memPh: 'A favorite story, inside joke, or something for his 55th…',
       ypPh: 'E.g. Maracaibo, 1989',
@@ -741,6 +743,16 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
         const ta = document.getElementById(i === 0 ? 'memory' : `memory-${entries[i].id}`);
         if (ta) ta.focus();
         return;
+      }
+      if (!entries[i].savedId) {
+        const dt = document.getElementById(i === 0 ? 'preferred_date' : `preferred_date-${entries[i].id}`);
+        if (dt && (dt.validity.badInput || !dt.checkValidity())) {
+          $('status-msg').textContent = tr.errDate(i + 1, entries.length > 1);
+          $('status-msg').className = 'status-msg err';
+          selectEntry(i);
+          dt.focus();
+          return;
+        }
       }
     }
 
