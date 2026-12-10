@@ -134,6 +134,21 @@ def should_check_print_queue(
     return now_ts - last_check >= QUEUE_SWEEP_MINUTES * 60
 
 
+def printer_poll_url(base_url: str = "") -> str:
+    """The Server Direct Print URL to type into the printer, token included ("" if unset)."""
+    secret = _printer_secret()
+    if not base_url:
+        host = (
+            os.environ.get("PUBLIC_BASE_URL", "").strip()
+            or os.environ.get("VERCEL_PROJECT_PRODUCTION_URL", "").strip()
+        )
+        if not host:
+            return ""
+        base_url = host if host.startswith("http") else f"https://{host}"
+    base_url = base_url.rstrip("/")
+    return f"{base_url}/api/epson-print" + (f"?token={quote(secret, safe='')}" if secret else "")
+
+
 def create_app(store: Club55Store | None = None) -> FastAPI:
     app = FastAPI(title="Club 55", docs_url=None, redoc_url=None)
     app.state.store = store
@@ -230,6 +245,10 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
                 unveiling=unveiling,
                 contributors=tuple(contributors),
                 printer_pending=delivery_mode() == "email",
+                # Setup steps until the printer has checked in for the first time.
+                printer_setup_url=(
+                    printer_poll_url() if unveiling and _printer_secret() and not _last_printer_poll(st) else ""
+                ),
                 recipient=os.environ.get("RECIPIENT_NAME", "Daniel").strip() or "Daniel",
             )
         )
@@ -439,9 +458,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
     def admin_state(request: Request) -> dict[str, Any]:
         st = get_store()
         _wake_print_queue()  # someone is managing the queue; print their jobs promptly
-        secret = _printer_secret()
-        base = str(request.base_url).rstrip("/")
-        epson_url = f"{base}/api/epson-print" + (f"?token={quote(secret, safe='')}" if secret else "")
+        epson_url = printer_poll_url(str(request.base_url))
         return {
             "storage": "postgres" if st.is_postgres else "sqlite",
             "last_printer_poll": _last_printer_poll(st),
