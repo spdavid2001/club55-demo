@@ -27,7 +27,7 @@ h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-1.2px;font-we
 label.field{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
 label.field:first-child{margin-top:0}
 .hint{font-size:12.5px;color:var(--muted);font-weight:400}
-input[type=text],input[type=date],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px}
+input[type=text],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px}
 textarea{min-height:108px;resize:vertical}
 input:focus,textarea:focus,select:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:var(--accent)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -110,7 +110,8 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
         <div class="row2">
           <div>
             <label class="field" for="relationship" data-t="relLbl">¿Cómo lo conoces?</label>
-            <select id="relationship" name="relationship">
+            <select id="relationship" name="relationship" required>
+              <option value="" data-t="relPick" disabled selected>Elige una opción</option>
               <option value="family" data-t="relFamily">Familia</option>
               <option value="friend" data-t="relFriend">Amigo / Amiga</option>
               <option value="other" data-t="relOther">Trabajo / Otro</option>
@@ -133,21 +134,12 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
         </div>
 
         <details class="extras">
-          <summary data-t="extrasSummary">Más opciones (contacto privado, idioma del ticket…)</summary>
+          <summary id="language-summary" data-t="langLbl">Idioma del ticket</summary>
           <div class="extras-body">
-            <div class="row2">
-              <div>
-                <label class="field" for="contact" data-t="contactLbl">WhatsApp o correo <span class="hint">(privado)</span></label>
-                <input id="contact" name="contact" type="text" maxlength="120" placeholder="Para avisarte cuando salga">
-              </div>
-              <div>
-                <label class="field" for="language" data-t="langLbl">Idioma del ticket</label>
-                <select id="language" name="language">
-                  <option value="es">Español</option>
-                  <option value="en">English</option>
-                </select>
-              </div>
-            </div>
+            <select id="language" name="language" aria-labelledby="language-summary">
+              <option value="es">Español</option>
+              <option value="en">English</option>
+            </select>
           </div>
         </details>
 
@@ -191,16 +183,13 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       title: 'Déjale un mensajito a Daniel.',
       lede: 'Le estamos armando un regalo personalizado por sus 55: una mini impresora que cada mañana le saca un recuerdo de su gente. Escribe algo corto — una anécdota, un chiste interno o una foto — y mira cómo queda.',
       nameLbl: '¿Quién escribe? <span class="hint">(como Daniel te conoce)</span>',
-      relLbl: '¿Cómo lo conoces?', relFamily: 'Familia', relFriend: 'Amigo / Amiga', relOther: 'Trabajo / Otro',
+      relLbl: '¿Cómo lo conoces?', relPick: 'Elige una opción', relFamily: 'Familia', relFriend: 'Amigo / Amiga', relOther: 'Trabajo / Otro',
       relDetLbl: 'Detalle <span class="hint">(opcional)</span>',
       langLbl: 'Idioma del ticket',
       memLbl: 'Tu recuerdo o mensaje',
       photoLbl: '¿Tienes una foto? <span class="hint">(opcional · sale en blanco y negro retro)</span>',
       clearPhoto: 'Quitar foto',
-      extrasSummary: 'Más opciones (contacto privado, idioma del ticket…)',
       ypLbl: 'Año o lugar <span class="hint">(opcional)</span>',
-      dateLbl: '¿Fecha especial? <span class="hint">(opcional)</span>',
-      contactLbl: 'WhatsApp o correo <span class="hint">(privado)</span>',
       addMemoryBtn: '+ Agregar otro recuerdo',
       bulkPhotosBtn: 'Subir varias fotos a la vez',
       previewBtn: 'Actualizar vista previa',
@@ -222,8 +211,8 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       sending: 'Enviando…',
       sendingOf: (i, n) => `Enviando recuerdo ${i} de ${n}…`,
       errName: 'Escribe tu nombre arriba.',
+      errRelationship: 'Elige cómo conoces a Daniel.',
       errMem: (i, multi) => multi ? `Falta escribir el mensaje en el recuerdo #${i}.` : 'Escribe tu recuerdo o mensaje.',
-      errDate: (i, multi) => multi ? `La fecha especial del recuerdo #${i} está incompleta.` : 'La fecha especial está incompleta.',
       err: 'Ups, algo falló. Revisa los campos e intenta de nuevo.',
       memPh: 'Una anécdota, un chiste interno, algo que le quieras decir por sus 55…',
       ypPh: 'Ej. Maracaibo, 1989',
@@ -234,16 +223,13 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       title: 'Leave a note for Daniel.',
       lede: 'We’re putting together a personalized gift for Daniel’s 55th: a little desk printer that prints a memory from friends and family every morning. Drop a quick story, inside joke, or photo below and see how it looks.',
       nameLbl: 'Who’s writing? <span class="hint">(how Daniel knows you)</span>',
-      relLbl: 'How do you know him?', relFamily: 'Family', relFriend: 'Friend', relOther: 'Work / Other',
+      relLbl: 'How do you know him?', relPick: 'Choose an option', relFamily: 'Family', relFriend: 'Friend', relOther: 'Work / Other',
       relDetLbl: 'Detail <span class="hint">(optional)</span>',
       langLbl: 'Ticket language',
       memLbl: 'Your memory or note',
       photoLbl: 'Got a photo? <span class="hint">(optional · prints in retro B&W)</span>',
       clearPhoto: 'Remove photo',
-      extrasSummary: 'More options (private contact, ticket language…)',
       ypLbl: 'Year or place <span class="hint">(optional)</span>',
-      dateLbl: 'Special date? <span class="hint">(optional)</span>',
-      contactLbl: 'WhatsApp or email <span class="hint">(private)</span>',
       addMemoryBtn: '+ Add another memory',
       bulkPhotosBtn: 'Upload multiple photos at once',
       previewBtn: 'Refresh preview',
@@ -265,8 +251,8 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       sending: 'Sending…',
       sendingOf: (i, n) => `Sending memory ${i} of ${n}…`,
       errName: 'Please enter your name above.',
+      errRelationship: 'Choose how you know Daniel.',
       errMem: (i, multi) => multi ? `Please write a message for memory #${i}.` : 'Please write your memory or note.',
-      errDate: (i, multi) => multi ? `The special date for memory #${i} is incomplete.` : 'The special date is incomplete.',
       err: 'Something went wrong. Please check the fields and try again.',
       memPh: 'A favorite story, inside joke, or something for his 55th…',
       ypPh: 'E.g. Maracaibo, 1989',
@@ -314,7 +300,6 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       id: nextEntryId++,
       memory: '',
       year_place: '',
-      preferred_date: '',
       rawFileName: '',
       thumbUrl: '',
       preparedPhotoBlob: null,
@@ -361,11 +346,9 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
     fd.append('relationship', $('relationship').value);
     fd.append('relationship_detail', $('relationship_detail').value);
     fd.append('language', $('language').value);
-    fd.append('contact', $('contact').value);
     fd.append('website', $('website').value);
     fd.append('memory', entry.memory);
     fd.append('year_place', entry.year_place);
-    fd.append('preferred_date', entry.preferred_date);
     if (entry.preparedPhotoBlob) {
       fd.append('photo', entry.preparedPhotoBlob, entry.preparedPhotoName || 'photo.jpg');
     }
@@ -553,10 +536,6 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
         loadPreview();
       };
 
-      // Year/place + Preferred date row
-      const row = document.createElement('div');
-      row.className = 'row2';
-
       const ypWrap = document.createElement('div');
       const ypId = idx === 0 ? 'year_place' : `year_place-${entry.id}`;
       const ypLbl = document.createElement('label');
@@ -577,23 +556,7 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       };
       ypWrap.append(ypLbl, ypInput);
 
-      const dtWrap = document.createElement('div');
-      const dtId = idx === 0 ? 'preferred_date' : `preferred_date-${entry.id}`;
-      const dtLbl = document.createElement('label');
-      dtLbl.className = 'field';
-      dtLbl.htmlFor = dtId;
-      dtLbl.innerHTML = tr.dateLbl;
-      const dtInput = document.createElement('input');
-      dtInput.id = dtId;
-      dtInput.type = 'date';
-      dtInput.value = entry.preferred_date;
-      dtInput.disabled = Boolean(entry.savedId);
-      dtInput.onchange = () => { entry.preferred_date = dtInput.value; };
-      dtWrap.append(dtLbl, dtInput);
-
-      row.append(ypWrap, dtWrap);
-
-      card.append(memLbl, ta, counter, photoLbl, fileBox, row);
+      card.append(memLbl, ta, counter, photoLbl, fileBox, ypWrap);
       list.appendChild(card);
     });
 
@@ -613,7 +576,6 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
     });
     $('name').placeholder = l === 'es' ? 'Ej. Carlos, Ana, El Primo…' : 'E.g. Carlos, Ana, Uncle Joe…';
     $('relationship_detail').placeholder = l === 'es' ? 'Ej. Hermano, universidad, vecino' : 'E.g. Brother, college, neighbor';
-    $('contact').placeholder = l === 'es' ? 'Para avisarte cuando salga' : 'So we can text you when it prints';
     renderEntries();
     loadPreview();
   }
@@ -738,6 +700,12 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
       $('name').focus();
       return;
     }
+    if (!$('relationship').value) {
+      $('status-msg').textContent = tr.errRelationship;
+      $('status-msg').className = 'status-msg err';
+      $('relationship').focus();
+      return;
+    }
     for (let i = 0; i < entries.length; i++) {
       if (!entries[i].savedId && !entries[i].memory.trim()) {
         $('status-msg').textContent = tr.errMem(i + 1, entries.length > 1);
@@ -746,16 +714,6 @@ footer a{color:var(--accent);text-decoration:none;font-weight:600}
         const ta = document.getElementById(i === 0 ? 'memory' : `memory-${entries[i].id}`);
         if (ta) ta.focus();
         return;
-      }
-      if (!entries[i].savedId) {
-        const dt = document.getElementById(i === 0 ? 'preferred_date' : `preferred_date-${entries[i].id}`);
-        if (dt && (dt.validity.badInput || !dt.checkValidity())) {
-          $('status-msg').textContent = tr.errDate(i + 1, entries.length > 1);
-          $('status-msg').className = 'status-msg err';
-          selectEntry(i);
-          dt.focus();
-          return;
-        }
       }
     }
 
