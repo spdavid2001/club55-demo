@@ -33,6 +33,7 @@ from .renderer import (
     dither_photo_to_1bit_png,
     image_to_epson_raster_b64,
     image_to_png_bytes,
+    photo_to_color_jpeg,
     render_ticket_image,
 )
 from .store import Club55Store, MemoryRecord
@@ -185,6 +186,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
                 memory=mem.memory,
                 year_place=mem.year_place,
                 photo_png=mem.photo_bytes,
+                photo_jpeg=st.get_photo_jpeg(mem.id),
                 ticket_png=ticket,
                 day=datetime.now(MIAMI_TZ).date(),
                 memory_index=delivered + 1,
@@ -198,7 +200,13 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             )
         )
 
-    def _deliver_email(mem: MemoryRecord, *, to: str | None = None, unveiling: bool | None = None) -> dict[str, Any]:
+    def _deliver_email(
+        mem: MemoryRecord,
+        *,
+        to: str | None = None,
+        unveiling: bool | None = None,
+        mark_delivered: bool = True,
+    ) -> dict[str, Any]:
         """Send a memory by email. A test send (to=...) changes no state."""
         st = get_store()
         if unveiling is None:
@@ -212,7 +220,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         if unveiling and not st.get_meta("email_unveiled_at", ""):
             st.set_meta("email_unveiled_at", now)
         st.set_meta("email_delivered_count", str(int(st.get_meta("email_delivered_count", "0") or "0") + 1))
-        if mem.status in ("pending", "approved"):
+        if mark_delivered and mem.status in ("pending", "approved"):
             st.update_memory(mem.id, {"status": "printed", "printed_at": now})
             st.set_meta("last_printed_relationship", mem.relationship)
         st.set_meta(
@@ -254,7 +262,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
     @app.post("/api/preview")
     async def preview_ticket(
         name: str = Form(""),
-        relationship: str = Form("family"),
+        relationship: str = Form(""),
         relationship_detail: str = Form(""),
         language: str = Form("es"),
         memory: str = Form(""),
@@ -277,7 +285,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         news = await asyncio.to_thread(_todays_news, lang)
         payload = TicketPayload(
             name=name.strip() or ("Tu nombre" if lang != "en" else "Your name"),
-            relationship=relationship if relationship in ("family", "friend", "other") else "family",
+            relationship=relationship if relationship in ("family", "friend", "other") else "other",
             relationship_detail=relationship_detail.strip(),
             language=lang,
             memory=memory.strip() or (
@@ -299,7 +307,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
     @app.post("/api/memories")
     async def submit_memory(
         name: str = Form(...),
-        relationship: str = Form("family"),
+        relationship: str = Form(""),
         relationship_detail: str = Form(""),
         language: str = Form("es"),
         memory: str = Form(...),
@@ -320,14 +328,19 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         if not clean_memory or len(clean_memory) > 500:
             raise HTTPException(status_code=400, detail="Memory is required (max 500 chars)")
 
+        if relationship not in ("family", "friend", "other"):
+            raise HTTPException(status_code=400, detail="Choose how you know Daniel")
+
         photo_png: bytes | None = None
+        photo_jpeg: bytes | None = None
         if photo and photo.filename:
-            raw = await photo.read()
+            raw = await photo.read(MAX_PHOTO_BYTES + 1)
             if len(raw) > MAX_PHOTO_BYTES:
                 raise HTTPException(status_code=413, detail="Photo exceeds 8 MB limit")
             if raw:
                 try:
                     photo_png = dither_photo_to_1bit_png(raw)
+                    photo_jpeg = photo_to_color_jpeg(raw)
                 except Exception as exc:
                     raise HTTPException(status_code=400, detail="Unsupported image format") from exc
 
@@ -341,6 +354,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             preferred_date=preferred_date[:10],
             contact=contact[:120],
             photo_png=photo_png,
+            photo_jpeg=photo_jpeg,
             status="pending",
         )
         return JSONResponse(
@@ -462,8 +476,8 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         mem = get_store().get_memory(memory_id)
         if not mem:
             raise HTTPException(status_code=404, detail="Memory not found")
-        to = (body.to or "").strip() or None
-        if to and ("@" not in to or len(to) > 254):
+        to = body.to.strip() if body.to is not None else None
+        if to is not None and ("@" not in to or len(to) > 254):
             raise HTTPException(status_code=400, detail="Invalid test address")
         try:
             return _deliver_email(mem, to=to, unveiling=body.unveiling)
@@ -536,7 +550,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             result["job"] = job.to_dict()
         if mode in ("email", "both"):
             try:
-                result["email"] = _deliver_email(mem)
+                result["email"] = _deliver_email(mem, mark_delivered=mode == "email")
             except Exception as exc:
                 if mode == "email":
                     # Leave the day undispatched so an admin can retry.
@@ -558,7 +572,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         authorized = False
         if cron_sec and hmac.compare_digest(auth, f"Bearer {cron_sec}"):
             authorized = True
-        if printer_sec and token and hmac.compare_digest(token, printer_sec):
+        if delivery_mode() == "printer" and printer_sec and token and hmac.compare_digest(token, printer_sec):
             authorized = True
         if not authorized:
             raise HTTPException(status_code=401, detail="Unauthorized cron call")

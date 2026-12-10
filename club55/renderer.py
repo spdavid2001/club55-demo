@@ -9,7 +9,7 @@ import io
 from pathlib import Path
 import unicodedata
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import ExifTags, Image, ImageDraw, ImageFont, ImageOps
 
 try:
     from pillow_heif import register_heif_opener
@@ -145,6 +145,20 @@ def atkinson_dither(img: Image.Image) -> Image.Image:
 
 MAX_PHOTO_PIXELS = 25_000_000  # 25 MP cap to prevent decompression bombs
 Image.MAX_IMAGE_PIXELS = MAX_PHOTO_PIXELS
+
+
+def photo_to_color_jpeg(raw: bytes) -> bytes:
+    """Keep an upright JPEG as uploaded and convert other image formats for email."""
+    with Image.open(io.BytesIO(raw)) as img:
+        if img.format == "JPEG" and img.getexif().get(ExifTags.Base.Orientation, 1) == 1:
+            return raw
+        color = ImageOps.exif_transpose(img).convert("RGBA")
+        color.thumbnail((1200, 1200))
+        background = Image.new("RGB", color.size, "white")
+        background.paste(color, mask=color.getchannel("A"))
+        with io.BytesIO() as output:
+            background.save(output, format="JPEG", quality=90)
+            return output.getvalue()
 
 
 def dither_photo_to_1bit_png(

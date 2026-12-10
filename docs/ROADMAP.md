@@ -71,7 +71,8 @@ memories by email alongside it.
   way.
 - Each email has the gold crest, the memory on an ivory card with the photo,
   weather, headlines, the mini sudoku, and the thermal ticket as it would print.
-  Images are inline attachments, so nothing loads from the web.
+  New submissions include a color JPEG. Earlier submissions use their saved
+  thermal image. Images are inline attachments.
 - The 7:00 a.m. cron sends it in `email` mode. If sending fails, the day is not
   marked as dispatched, so it can be retried from the admin page.
 - Admin page, per memory: **Email Preview**, **Test Email** (any address; marks

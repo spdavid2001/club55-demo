@@ -94,7 +94,11 @@ def test_email_delivery_flow(tmp_path: Path, monkeypatch):
     assert sent[-1][1] == ["test@example.com"]
     assert store.get_meta("email_unveiled_at", "") == ""
     assert store.get_memory(m1.id).status == "approved"
-    assert client.post(f"/api/admin/memories/{m1.id}/email", json={"to": "nope"}).status_code == 400
+    for invalid_address in ("nope", " "):
+        assert client.post(
+            f"/api/admin/memories/{m1.id}/email", json={"to": invalid_address}
+        ).status_code == 400
+    assert len(sent) == 1
 
     # Printer mode (default) never emails
     monkeypatch.setenv("DELIVERY_MODE", "printer")
@@ -147,3 +151,56 @@ def test_send_email_requires_configuration(monkeypatch):
         raise AssertionError("expected EmailNotConfigured")
     monkeypatch.setenv("EMAIL_TO", "a@example.com; b@example.com")
     assert mailer.email_recipients() == ["a@example.com", "b@example.com"]
+
+
+def test_uploaded_jpeg_is_used_in_email(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("ADMIN_PASSWORD", "pw")
+    monkeypatch.setattr(app_module, "fetch_miami_weather", lambda: DEFAULT_WEATHER)
+    monkeypatch.setattr(app_module, "fetch_daily_news", lambda lang: [])
+    sent = []
+
+    def capture(email, to=None):
+        sent.append(build_mime(email, sender="club@example.com", to=to))
+        return {"transport": "fake", "to": to}
+
+    monkeypatch.setattr(app_module, "send_email", capture)
+    db_path = str(tmp_path / "former-schema.db")
+    store = Club55Store(sqlite_path=db_path)
+    store._execute("ALTER TABLE club55_memories DROP COLUMN photo_jpeg_b64")
+    store._execute(
+        "INSERT INTO club55_memories (id, name, relationship, memory, created_at) "
+        "VALUES ('legacy', 'Tata', 'family', 'Hola', '2026-12-09')"
+    )
+    store = Club55Store(sqlite_path=db_path)
+    assert store.get_memory("legacy").name == "Tata"
+    assert store.get_photo_jpeg("legacy") is None
+    client = TestClient(create_app(store=store))
+
+    details = {"name": "Tata", "memory": "En Mallorca"}
+    assert client.post("/api/memories", data=details).status_code == 400
+    assert client.post("/api/memories", data={**details, "relationship": "invalid"}).status_code == 400
+    jpeg = _make_sample_jpeg()
+    response = client.post(
+        "/api/memories",
+        data={**details, "relationship": "family"},
+        files={"photo": ("mallorca.jpg", jpeg, "image/jpeg")},
+    )
+    assert response.status_code == 201
+    memory_id = response.json()["id"]
+    memory = store.get_memory(memory_id)
+    assert memory.photo_bytes == dither_photo_to_1bit_png(jpeg)
+    assert not memory.preferred_date and not memory.contact
+
+    headers = {"x-admin-password": "pw"}
+    preview = client.get(f"/api/admin/memories/{memory_id}/email.html", headers=headers)
+    assert preview.status_code == 200 and "data:image/jpeg;base64," in preview.text
+    result = client.post(
+        f"/api/admin/memories/{memory_id}/email",
+        headers=headers,
+        json={"to": "test@example.com"},
+    )
+    assert result.status_code == 200
+    photo = next(part for part in sent[0].walk() if part["Content-ID"] == "<club55-photo>")
+    assert photo.get_content_type() == "image/jpeg"
+    assert photo.get_filename() == "recuerdo.jpg"
+    assert photo.get_payload(decode=True) == jpeg

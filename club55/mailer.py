@@ -97,6 +97,7 @@ class EmailContent:
     contributors: tuple[str, ...] = ()
     printer_pending: bool = True
     recipient: str = "Daniel"
+    photo_jpeg: bytes | None = None
 
 
 # --- Configuration ---
@@ -149,8 +150,8 @@ def _engraving_png(photo_png: bytes, *, scale: int = 2) -> bytes:
     return buf.getvalue()
 
 
-def _image_size(png: bytes) -> tuple[int, int]:
-    with Image.open(io.BytesIO(png)) as im:
+def _image_size(data: bytes) -> tuple[int, int]:
+    with Image.open(io.BytesIO(data)) as im:
         return im.size
 
 
@@ -284,13 +285,17 @@ def compose_email(c: EmailContent) -> ComposedEmail:
     images.append(InlineImage("club55-crest", "club55-crest.png", crest))
 
     photo_html = ""
-    if c.photo_png:
+    if c.photo_jpeg or c.photo_png:
         try:
-            engraved = _engraving_png(c.photo_png)
-            pw, ph = _image_size(engraved)
+            photo_name = "recuerdo" if spanish else "memory"
+            if c.photo_jpeg:
+                photo = InlineImage("club55-photo", f"{photo_name}.jpg", c.photo_jpeg, "image/jpeg")
+            else:
+                photo = InlineImage("club55-photo", f"{photo_name}.png", _engraving_png(c.photo_png))
+            pw, ph = _image_size(photo.data)
             disp_w = min(440, pw)
-            disp_h = round(ph * disp_w / pw)
-            images.append(InlineImage("club55-photo", "recuerdo.png" if spanish else "memory.png", engraved))
+            disp_h = max(1, round(ph * disp_w / pw))
+            images.append(photo)
             photo_html = (
                 f'<tr><td align="center" style="padding:6px 28px 26px">'
                 f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
@@ -356,7 +361,7 @@ def compose_email(c: EmailContent) -> ComposedEmail:
 </td></tr>"""
     else:
         eyebrow = t["eyebrow"]
-        preheader = t["preheader_daily"].format(name=c.name)
+        preheader = t["preheader_daily"].format(name=" ".join(c.name.split()))
         subject = t["subject_daily"].format(name=c.name)
         opening = f"""
 <tr><td align="center" style="padding:36px 56px 8px">

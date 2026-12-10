@@ -299,9 +299,15 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
   $('copy-url-btn').onclick = () => navigator.clipboard.writeText($('epson-url').textContent);
   $('test-print-btn').onclick = async () => { await api('/api/admin/test-print', { method: 'POST' }); await refresh(); };
   $('daily-btn').onclick = async () => {
-    const r = await api('/api/admin/daily-dispatch?force=true', { method: 'POST' });
-    if (r.skipped) alert(r.reason);
-    await refresh();
+    try {
+      const r = await api('/api/admin/daily-dispatch?force=true', { method: 'POST' });
+      if (r.skipped) alert(r.reason);
+      if (r.error) alert(r.error);
+      if (r.email_error) alert('Print job queued. Email failed: ' + r.email_error);
+      await refresh();
+    } catch (err) {
+      alert(err.message);
+    }
   };
   $('close-dlg').onclick = () => $('preview-dlg').close();
   $('close-edit-dlg').onclick = () => $('edit-dlg').close();

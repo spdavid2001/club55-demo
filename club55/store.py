@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 import os
@@ -178,6 +179,14 @@ class Club55Store:
     def _init_schema(self) -> None:
         for stmt in _SCHEMA_SQL:
             self._execute(stmt)
+        if self.is_postgres:
+            self._execute("ALTER TABLE club55_memories ADD COLUMN IF NOT EXISTS photo_jpeg_b64 TEXT")
+        else:
+            with closing(self._connect()) as conn, conn:
+                conn.execute("BEGIN IMMEDIATE")
+                columns = conn.execute("PRAGMA table_info(club55_memories)").fetchall()
+                if not any(column[1] == "photo_jpeg_b64" for column in columns):
+                    conn.execute("ALTER TABLE club55_memories ADD COLUMN photo_jpeg_b64 TEXT")
 
     # --- Meta ---
 
@@ -229,6 +238,7 @@ class Club55Store:
         preferred_date: str = "",
         contact: str = "",
         photo_png: bytes | None = None,
+        photo_jpeg: bytes | None = None,
         status: str = "pending",
     ) -> MemoryRecord:
         rows = self._execute("SELECT COALESCE(MAX(queue_order), 0) FROM club55_memories")
@@ -253,8 +263,8 @@ class Club55Store:
             """
             INSERT INTO club55_memories
             (id, name, relationship, relationship_detail, language, memory, year_place,
-             preferred_date, contact, photo_b64, status, queue_order, created_at, printed_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             preferred_date, contact, photo_b64, status, queue_order, created_at, printed_at, photo_jpeg_b64)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 rec.id,
@@ -271,6 +281,7 @@ class Club55Store:
                 rec.queue_order,
                 rec.created_at,
                 rec.printed_at,
+                base64.b64encode(photo_jpeg).decode("ascii") if photo_jpeg else None,
             ),
         )
         return rec
@@ -297,6 +308,10 @@ class Club55Store:
             (memory_id,),
         )
         return self._row_to_memory(rows[0]) if rows else None
+
+    def get_photo_jpeg(self, memory_id: str) -> bytes | None:
+        rows = self._execute("SELECT photo_jpeg_b64 FROM club55_memories WHERE id = ?", (memory_id,))
+        return base64.b64decode(rows[0][0]) if rows and rows[0][0] else None
 
     def update_memory(self, memory_id: str, fields: dict[str, Any]) -> MemoryRecord | None:
         allowed = {
