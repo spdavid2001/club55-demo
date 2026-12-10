@@ -6,6 +6,7 @@ import asyncio
 from datetime import datetime
 import hashlib
 import hmac
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,16 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Respon
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel
 
+from .mailer import (
+    ComposedEmail,
+    EmailContent,
+    EmailNotConfigured,
+    compose_email,
+    delivery_mode,
+    email_configured,
+    email_recipients,
+    send_email,
+)
 from .epson import build_print_request_xml, parse_set_response_xml
 from .renderer import (
     TicketPayload,
@@ -48,6 +59,11 @@ class MemoryPatch(BaseModel):
     preferred_date: str | None = None
     status: str | None = None
     queue_order: int | None = None
+
+
+class EmailSendBody(BaseModel):
+    to: str | None = None  # a test address; when set, nothing is marked delivered
+    unveiling: bool | None = None  # None: unveiling edition only if never sent before
 
 
 def _admin_password() -> str:
@@ -120,12 +136,14 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         *,
         ticket_number: int | None = None,
         live_weather: bool = False,
+        weather=None,
     ):
         st = get_store()
         all_mems = [m for m in st.list_memories() if m.status != "archived"]
         total = max(len(all_mems), 1)
         idx = next((i + 1 for i, m in enumerate(all_mems) if m.id == mem.id), 1)
-        weather = fetch_miami_weather() if live_weather else None
+        if weather is None:
+            weather = fetch_miami_weather() if live_weather else None
         today_miami = datetime.now(MIAMI_TZ).date()
         payload = TicketPayload(
             name=mem.name,
@@ -143,6 +161,65 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             news=_todays_news(mem.language),
         )
         return render_ticket_image(payload)
+
+    def _compose_memory_email(mem: MemoryRecord, *, unveiling: bool | None = None) -> ComposedEmail:
+        st = get_store()
+        if unveiling is None:
+            unveiling = not st.get_meta("email_unveiled_at", "")
+        active = sorted((m for m in st.list_memories() if m.status != "archived"), key=lambda m: m.created_at)
+        contributors: list[str] = []
+        for m in active:
+            n = m.name.strip()
+            if n and n.lower() not in {c.lower() for c in contributors}:
+                contributors.append(n)
+        delivered = int(st.get_meta("email_delivered_count", "0") or "0")
+        weather = fetch_miami_weather()
+        news = _todays_news(mem.language)
+        ticket = image_to_png_bytes(_render_memory_ticket(mem, weather=weather))
+        return compose_email(
+            EmailContent(
+                name=mem.name,
+                relationship=mem.relationship,
+                relationship_detail=mem.relationship_detail,
+                language=mem.language,
+                memory=mem.memory,
+                year_place=mem.year_place,
+                photo_png=mem.photo_bytes,
+                ticket_png=ticket,
+                day=datetime.now(MIAMI_TZ).date(),
+                memory_index=delivered + 1,
+                memory_total=max(len(active), 1),
+                weather=weather,
+                news=news,
+                unveiling=unveiling,
+                contributors=tuple(contributors),
+                printer_pending=delivery_mode() == "email",
+                recipient=os.environ.get("RECIPIENT_NAME", "Daniel").strip() or "Daniel",
+            )
+        )
+
+    def _deliver_email(mem: MemoryRecord, *, to: str | None = None, unveiling: bool | None = None) -> dict[str, Any]:
+        """Send a memory by email. A test send (to=...) changes no state."""
+        st = get_store()
+        if unveiling is None:
+            unveiling = not st.get_meta("email_unveiled_at", "")
+        email = _compose_memory_email(mem, unveiling=unveiling)
+        sent = send_email(email, to=[to] if to else None)
+        result = {**sent, "subject": email.subject, "unveiling": unveiling, "test": bool(to)}
+        if to:
+            return result
+        now = datetime.now(MIAMI_TZ).isoformat()
+        if unveiling and not st.get_meta("email_unveiled_at", ""):
+            st.set_meta("email_unveiled_at", now)
+        st.set_meta("email_delivered_count", str(int(st.get_meta("email_delivered_count", "0") or "0") + 1))
+        if mem.status in ("pending", "approved"):
+            st.update_memory(mem.id, {"status": "printed", "printed_at": now})
+            st.set_meta("last_printed_relationship", mem.relationship)
+        st.set_meta(
+            "last_email_delivery",
+            json.dumps({"at": now, "memory_id": mem.id, "name": mem.name, "subject": email.subject, "to": sent["to"]}),
+        )
+        return result
 
     # --- Pages ---
 
@@ -321,6 +398,11 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             "last_printer_poll": st.get_meta("last_printer_poll", ""),
             "last_daily_dispatch_date": st.get_meta("last_daily_dispatch_date", ""),
             "epson_url": epson_url,
+            "delivery_mode": delivery_mode(),
+            "email_configured": email_configured(),
+            "email_to": email_recipients(),
+            "email_unveiled_at": st.get_meta("email_unveiled_at", ""),
+            "last_email_delivery": json.loads(st.get_meta("last_email_delivery", "") or "null"),
             "memories": [m.to_dict() for m in st.list_memories()],
             "jobs": [j.to_dict() for j in st.list_print_jobs(40)],
         }
@@ -367,6 +449,28 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             raster_b64=b64,
         )
         return job.to_dict()
+
+    @app.get("/api/admin/memories/{memory_id}/email.html", dependencies=[Depends(_verify_admin)])
+    def admin_email_preview(memory_id: str, unveiling: bool | None = None) -> HTMLResponse:
+        mem = get_store().get_memory(memory_id)
+        if not mem:
+            raise HTTPException(status_code=404, detail="Memory not found")
+        return HTMLResponse(_compose_memory_email(mem, unveiling=unveiling).html_with_data_uris())
+
+    @app.post("/api/admin/memories/{memory_id}/email", dependencies=[Depends(_verify_admin)])
+    def admin_email_memory(memory_id: str, body: EmailSendBody) -> dict[str, Any]:
+        mem = get_store().get_memory(memory_id)
+        if not mem:
+            raise HTTPException(status_code=404, detail="Memory not found")
+        to = (body.to or "").strip() or None
+        if to and ("@" not in to or len(to) > 254):
+            raise HTTPException(status_code=400, detail="Invalid test address")
+        try:
+            return _deliver_email(mem, to=to, unveiling=body.unveiling)
+        except EmailNotConfigured as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Email failed: {exc}") from exc
 
     @app.post("/api/admin/test-print", dependencies=[Depends(_verify_admin)])
     def admin_test_print() -> dict[str, Any]:
@@ -416,18 +520,30 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         mem = st.pick_next_daily_memory(today)
         if not mem:
             return {"skipped": True, "reason": "No approved memories in queue"}
-        tnum = st.next_ticket_number()
-        img = _render_memory_ticket(mem, ticket_number=tnum, live_weather=True)
-        w, h, b64 = image_to_epson_raster_b64(img)
-        job = st.enqueue_print_job(
-            memory_id=mem.id,
-            label=f"Daily {iso} · {mem.name}",
-            width=w,
-            height=h,
-            raster_b64=b64,
-        )
+        mode = delivery_mode()
+        result: dict[str, Any] = {"dispatched": True, "date": iso, "memory_id": mem.id, "mode": mode}
+        if mode in ("printer", "both"):
+            tnum = st.next_ticket_number()
+            img = _render_memory_ticket(mem, ticket_number=tnum, live_weather=True)
+            w, h, b64 = image_to_epson_raster_b64(img)
+            job = st.enqueue_print_job(
+                memory_id=mem.id,
+                label=f"Daily {iso} · {mem.name}",
+                width=w,
+                height=h,
+                raster_b64=b64,
+            )
+            result["job"] = job.to_dict()
+        if mode in ("email", "both"):
+            try:
+                result["email"] = _deliver_email(mem)
+            except Exception as exc:
+                if mode == "email":
+                    # Leave the day undispatched so an admin can retry.
+                    return {"dispatched": False, "date": iso, "memory_id": mem.id, "error": f"Email failed: {exc}"}
+                result["email_error"] = str(exc)
         st.set_meta("last_daily_dispatch_date", iso)
-        return {"dispatched": True, "date": iso, "memory_id": mem.id, "job": job.to_dict()}
+        return result
 
     @app.post("/api/admin/daily-dispatch", dependencies=[Depends(_verify_admin)])
     def admin_trigger_daily(force: bool = True) -> dict[str, Any]:

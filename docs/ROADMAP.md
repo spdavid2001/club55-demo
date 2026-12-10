@@ -57,3 +57,36 @@ titles, or only the number of events.
 
 Other ideas noted for later: a "this day in family history" line from dated
 memories, upcoming family birthdays, and a domino-puzzle streak.
+
+## Email delivery and the Grand Unveiling (`club55/mailer.py`)
+
+A fallback in case the printer is not there on the day, and a way to send
+memories by email alongside it.
+
+- `DELIVERY_MODE`: `printer` (default, unchanged), `email` (no print jobs) or
+  `both`.
+- The first email ever sent is **La Gran Revelación**: it introduces the gift,
+  names everyone who wrote a memory, and reveals the first one. Every later email
+  is a daily edition. In `email` mode the unveiling says the printer is on its
+  way.
+- Each email has the gold crest, the memory on an ivory card with the photo,
+  weather, headlines, the mini sudoku, and the thermal ticket as it would print.
+  Images are inline attachments, so nothing loads from the web.
+- The 7:00 a.m. cron sends it in `email` mode. If sending fails, the day is not
+  marked as dispatched, so it can be retried from the admin page.
+- Admin page, per memory: **Email Preview**, **Test Email** (any address; marks
+  nothing as delivered) and **Unveil by Email** / **Email Now** (sends to
+  `EMAIL_TO` and marks the memory as delivered).
+
+Environment variables (Vercel, production):
+
+| Variable | Purpose |
+| --- | --- |
+| `EMAIL_TO` | Recipient(s), comma separated |
+| `EMAIL_FROM` | Sender address (defaults to `SMTP_USER`) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | SMTP login. Gmail: `smtp.gmail.com`, `465`, the Gmail address, and an app password |
+| `RESEND_API_KEY` | Use Resend instead of SMTP (needs a verified domain to send to others) |
+| `RECIPIENT_NAME` | Name in the greeting, default `Daniel` |
+
+The crest image is `club55/assets/email-crest.png`, made by
+`scripts/make_email_crest.py`.

@@ -68,6 +68,7 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
         <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
           <span class="pill"><span class="dot" id="printer-dot"></span><span id="printer-status">Printer not seen yet</span></span>
           <span class="pill" id="storage-pill">Storage: …</span>
+          <span class="pill" id="email-pill">Email: …</span>
         </div>
       </div>
       <div class="toolbar">
@@ -204,6 +205,10 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
     $('storage-pill').textContent = 'Storage: ' + state.storage;
     $('sqlite-warn').classList.toggle('hidden', state.storage === 'postgres');
     $('epson-url').textContent = state.epson_url;
+    const to = (state.email_to || []).join(', ');
+    $('email-pill').textContent = state.email_configured
+      ? `Email: ${state.delivery_mode} mode → ${to || 'EMAIL_TO not set'}${state.email_unveiled_at ? ' · unveiled' : ' · not unveiled yet'}`
+      : `Email: not configured (mode ${state.delivery_mode})`;
 
     if (state.last_printer_poll) {
       const agoSec = Math.max(0, Math.round((Date.now() - Date.parse(state.last_printer_poll)) / 1000));
@@ -249,6 +254,9 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
           <button class="btn" data-act="edit" data-id="${esc(m.id)}">Edit</button>
           ${m.status !== 'approved' ? `<button class="btn btn-primary" data-act="approve" data-id="${esc(m.id)}">Approve</button>` : ''}
           <button class="btn" data-act="print" data-id="${esc(m.id)}">Print Now</button>
+          <button class="btn" data-act="email-preview" data-id="${esc(m.id)}">Email Preview</button>
+          <button class="btn" data-act="email-test" data-id="${esc(m.id)}">Test Email</button>
+          <button class="btn btn-primary" data-act="email-send" data-id="${esc(m.id)}">${state.email_unveiled_at ? 'Email Now' : 'Unveil by Email'}</button>
           <button class="btn btn-danger" data-act="delete" data-id="${esc(m.id)}">Delete</button>
         </div>
       </div>
@@ -350,6 +358,26 @@ dialog img{width:100%;height:auto;display:block;border:1px solid var(--line)}
       await refresh();
     } else if (act === 'print') {
       await api(`/api/admin/memories/${id}/print`, { method: 'POST' });
+      await refresh();
+    } else if (act === 'email-preview') {
+      window.open(`/api/admin/memories/${id}/email.html?t=${Date.now()}`, '_blank');
+    } else if (act === 'email-test') {
+      let last = '';
+      try { last = localStorage.getItem('club55_test_to') || ''; } catch (_) {}
+      const to = prompt('Send a test email to (nothing is marked as delivered):', last);
+      if (!to) return;
+      try { localStorage.setItem('club55_test_to', to); } catch (_) {}
+      try {
+        const r = await api(`/api/admin/memories/${id}/email`, { method: 'POST', body: JSON.stringify({ to }) });
+        alert(`Sent "${r.subject}" to ${r.to.join(', ')}`);
+      } catch (err) { alert(err.message); }
+    } else if (act === 'email-send') {
+      const label = state.email_unveiled_at ? 'Email this memory to' : 'Send the GRAND UNVEILING with this memory to';
+      if (!confirm(`${label} ${(state.email_to || []).join(', ') || '(EMAIL_TO not set)'}?`)) return;
+      try {
+        const r = await api(`/api/admin/memories/${id}/email`, { method: 'POST', body: JSON.stringify({}) });
+        alert(`Sent "${r.subject}" to ${r.to.join(', ')}`);
+      } catch (err) { alert(err.message); }
       await refresh();
     } else if (act === 'delete') {
       if (confirm('Delete this memory?')) {
