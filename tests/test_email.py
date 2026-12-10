@@ -204,3 +204,16 @@ def test_uploaded_jpeg_is_used_in_email(tmp_path: Path, monkeypatch):
     assert photo.get_content_type() == "image/jpeg"
     assert photo.get_filename() == "recuerdo.jpg"
     assert photo.get_payload(decode=True) == jpeg
+
+
+def test_unveiling_includes_printer_setup_steps_only_with_a_url():
+    url = "https://club55.example/api/epson-print?token=abc%2Bdef"
+    unveil = compose_email(_content(printer_setup_url=url))
+    assert "CÓMO PONER EN MARCHA TU IMPRESORA" in unveil.html
+    assert "Server Direct Print" in unveil.html and url in unveil.html
+    assert url in unveil.text
+    english = compose_email(_content(language="en", printer_setup_url=url))
+    assert "HOW TO SET UP YOUR PRINTER" in english.html
+    assert "PONER EN MARCHA" not in compose_email(_content()).html
+    daily = compose_email(_content(unveiling=False, printer_setup_url=url))
+    assert url not in daily.html

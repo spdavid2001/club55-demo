@@ -97,6 +97,8 @@ class EmailContent:
     contributors: tuple[str, ...] = ()
     printer_pending: bool = True
     recipient: str = "Daniel"
+    # Unveiling only: printer setup steps with this Server Direct Print URL.
+    printer_setup_url: str = ""
     photo_jpeg: bytes | None = None
 
 
@@ -177,6 +179,29 @@ def _copy(spanish: bool) -> dict[str, str]:
             ),
             "unveil_printer": "A partir de hoy, cada recuerdo saldrá impreso en tu escritorio.",
             "unveil_welcome": "Bienvenido a Club 55.",
+            "setup_title": "CÓMO PONER EN MARCHA TU IMPRESORA",
+            "setup_intro": (
+                "Es una Epson TM-m30III. Se configura una sola vez y toma unos 15 minutos. "
+                "Necesitas un cable de red (Ethernet) que llegue hasta tu router y el celular "
+                "conectado al Wi-Fi de la casa."
+            ),
+            "setup_steps": (
+                "Conéctala. Por debajo, quita la tapa, enchufa el cable de corriente y el cable "
+                "de red, y vuelve a poner la tapa. El otro extremo del cable de red va al router.",
+                "Pon el papel. Abre la tapa con la palanca, coloca el rollo como muestra el dibujo, "
+                "deja salir un poco de papel y ciérrala. No pongas la guía pequeña de 58 mm.",
+                "Enciéndela. En un minuto imprime una hoja con su dirección IP. Si dice "
+                "192.168.192.168, no tiene red: revisa el cable o prueba otro puerto del router.",
+                "En el celular, abre http:// seguido de esa IP (por ejemplo http://192.168.1.50), "
+                "acepta el aviso de seguridad y entra en «Advanced Settings». La contraseña está en "
+                "la etiqueta de la impresora; si no hay etiqueta, es el número de serie.",
+                "Busca «Server Direct Print» (dentro de TM-Intelligent) y actívalo. En «URL 1» "
+                "pega la dirección de abajo, pon un intervalo de 30 segundos, deja ID y contraseña "
+                "en blanco y guarda. La impresora puede reiniciarse.",
+                "Listo. Avísanos y te mandamos un ticket de prueba. Desde entonces, cada mañana "
+                "a las 7:00 sale un recuerdo nuevo.",
+            ),
+            "setup_url_label": "Dirección para «URL 1» (cópiala tal cual, no la compartas):",
             "accomplices": "CON LA COMPLICIDAD DE",
             "drumroll": "Y ahora, con ustedes…",
             "drumroll2": "el primer recuerdo.",
@@ -212,6 +237,28 @@ def _copy(spanish: bool) -> dict[str, str]:
         ),
         "unveil_printer": "From today, each memory prints right on your desk.",
         "unveil_welcome": "Welcome to Club 55.",
+        "setup_title": "HOW TO SET UP YOUR PRINTER",
+        "setup_intro": (
+            "It is an Epson TM-m30III. It is set up once and takes about 15 minutes. You need "
+            "a network (Ethernet) cable that reaches your router, and your phone on the home Wi-Fi."
+        ),
+        "setup_steps": (
+            "Connect it. Underneath, remove the cover, plug in the power cable and the network "
+            "cable, and put the cover back. The other end of the network cable goes into the router.",
+            "Load the paper. Open the cover with the lever, drop in the roll as the picture shows, "
+            "leave a little paper sticking out and close it. Do not fit the small 58 mm guide.",
+            "Turn it on. Within a minute it prints a sheet with its IP address. If it says "
+            "192.168.192.168 it has no network: check the cable or try another router port.",
+            "On your phone, open http:// followed by that IP (for example http://192.168.1.50), "
+            "accept the security warning and choose \u201cAdvanced Settings\u201d. The password is on "
+            "the printer's label; if there is no label, it is the serial number.",
+            "Find \u201cServer Direct Print\u201d (under TM-Intelligent) and enable it. In "
+            "\u201cURL 1\u201d paste the address below, set the interval to 30 seconds, leave ID and "
+            "password blank, and save. The printer may restart.",
+            "That's it. Tell us and we will send a test ticket. From then on, a new memory prints "
+            "every morning at 7:00.",
+        ),
+        "setup_url_label": "Address for \u201cURL 1\u201d (copy it exactly, and keep it private):",
         "accomplices": "WITH THE COMPLICITY OF",
         "drumroll": "And now, ladies and gentlemen…",
         "drumroll2": "the very first memory.",
@@ -443,6 +490,29 @@ def compose_email(c: EmailContent) -> ComposedEmail:
   {_sudoku_table(puzzle)}
 </td></tr>"""
 
+    # --- Printer setup (unveiling only) ---
+    setup_html = ""
+    if c.unveiling and c.printer_setup_url:
+        steps = "".join(
+            f'<tr><td valign="top" style="width:34px;padding:0 0 14px;font-family:{SERIF};font-size:22px;'
+            f'line-height:1.2;color:{GOLD}">{i}</td>'
+            f'<td valign="top" style="padding:0 0 14px;font-family:{BODY_SERIF};font-size:16px;line-height:1.6;'
+            f'color:#e9e2cf">{escape(step)}</td></tr>'
+            for i, step in enumerate(t["setup_steps"], start=1)
+        )
+        setup_html = f"""
+<tr><td style="padding:44px 40px 0">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid {GOLD_SOFT}">
+    <tr><td style="padding:26px 24px 12px">
+      <div style="text-align:center">{_caps(t["setup_title"], size=12, spacing=5)}</div>
+      <div style="font-family:{BODY_SERIF};font-style:italic;font-size:15px;line-height:1.6;color:{GOLD_PALE};padding:10px 0 20px;text-align:center">{escape(t["setup_intro"])}</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{steps}</table>
+      <div style="font-family:{BODY_SERIF};font-size:13px;color:{GOLD_SOFT};padding:6px 0 8px">{escape(t["setup_url_label"])}</div>
+      <div style="font-family:'Courier New',Courier,monospace;font-size:13px;line-height:1.5;color:{INK};background:{IVORY};padding:12px;word-break:break-all">{escape(c.printer_setup_url)}</div>
+    </td></tr>
+  </table>
+</td></tr>"""
+
     date_line = _format_date(c.day, spanish)
 
     html = f"""<!doctype html>
@@ -479,6 +549,7 @@ def compose_email(c: EmailContent) -> ComposedEmail:
 {news_html}
 {puzzle_html}
 {ticket_html}
+{setup_html}
 
 <tr><td align="center" style="padding:48px 40px 0">{_ornament(GOLD_SOFT, 110)}</td></tr>
 <tr><td align="center" style="padding:20px 40px 10px">
@@ -522,6 +593,10 @@ def compose_email(c: EmailContent) -> ComposedEmail:
     ]
     if c.news:
         lines += ["", t["headlines"]] + [f"{n.label}: {n.headline}" for n in c.news]
+    if setup_html:
+        lines += ["", t["setup_title"], t["setup_intro"]]
+        lines += [f"{i}. {step}" for i, step in enumerate(t["setup_steps"], start=1)]
+        lines += [t["setup_url_label"], c.printer_setup_url]
     lines += ["", t["footer"]]
 
     return ComposedEmail(subject=subject, html=html, text="\n".join(lines), images=tuple(images))
