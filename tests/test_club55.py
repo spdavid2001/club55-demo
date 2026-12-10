@@ -354,3 +354,48 @@ def test_audit_hardening_emoji_honeypot_stale_jobs_and_mini_sudoku(tmp_path: Pat
     reclaimed = store.claim_next_print_job()
     assert reclaimed and reclaimed.id == job.id
 
+
+
+def test_printer_polls_skip_the_database_unless_a_job_may_be_waiting(tmp_path: Path, monkeypatch):
+    """Idle polls must not query Postgres, or Neon free compute never sleeps."""
+    from datetime import datetime
+    import time
+
+    from club55.app import MIAMI_TZ, should_check_print_queue
+
+    def at(hh: int, mm: int) -> datetime:
+        return datetime(2026, 12, 15, hh, mm, 17, tzinfo=MIAMI_TZ)
+
+    now = time.time()
+    quiet = dict(now_ts=now, hint_until=0.0, last_check=now - 60)
+    assert not should_check_print_queue(at(14, 7), **quiet)
+    assert should_check_print_queue(at(7, 40), **quiet)  # 7 a.m. ticket window
+    assert should_check_print_queue(at(14, 30), **quiet)  # half-hourly sweep
+    assert should_check_print_queue(at(14, 7), now_ts=now, hint_until=now + 5, last_check=now - 60)
+    assert should_check_print_queue(at(14, 7), now_ts=now, hint_until=0.0, last_check=now - 1801)
+
+    monkeypatch.setenv("PRINTER_SECRET", "printer-tok")
+    store = Club55Store(sqlite_path=str(tmp_path / "idle.db"))
+    app = create_app(store=store)
+    client = TestClient(app)
+    store.enqueue_print_job(memory_id="", label="queued elsewhere", width=576, height=8, raster_b64="AA==")
+
+    calls = []
+    original_claim = store.claim_next_print_job
+    monkeypatch.setattr(store, "claim_next_print_job", lambda: calls.append(1) or original_claim())
+
+    def poll():
+        return client.post(
+            "/api/epson-print?token=printer-tok",
+            content="ConnectionType=GetRequest&ID=club55",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+
+    monkeypatch.setattr("club55.app.should_check_print_queue", lambda *a, **k: False)
+    assert poll().text == ""
+    assert calls == []  # the database was not touched
+    assert app.state.last_printer_poll  # but the poll was still recorded in memory
+
+    monkeypatch.setattr("club55.app.should_check_print_queue", lambda *a, **k: True)
+    assert "<printjobid>" in poll().text
+    assert calls == [1]

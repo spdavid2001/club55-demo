@@ -9,6 +9,7 @@ import hmac
 import json
 import os
 from pathlib import Path
+import time
 from typing import Any
 from urllib.parse import parse_qs, quote
 from zoneinfo import ZoneInfo
@@ -43,6 +44,15 @@ from .weather import fetch_miami_weather
 ROOT_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 MIAMI_TZ = ZoneInfo("America/New_York")
+
+# The printer polls /api/epson-print every ~30 seconds. Any database query keeps
+# Neon's free compute awake for 5 minutes, so querying on every poll would keep it
+# on around the clock (~180 CU-hours a month against the 100 included) and the
+# database would stop mid-month. Polls therefore only reach the database when a
+# job may be waiting; see should_check_print_queue().
+QUEUE_SWEEP_MINUTES = 30  # worst-case delay for a job queued from another instance
+DAILY_WINDOW_MINUTES = (7 * 60, 8 * 60 + 15)  # Hobby crons fire any time within the hour
+QUEUE_HINT_SECONDS = 15 * 60  # after a job is queued or the admin page is open
 MAX_PHOTO_BYTES = 8 * 1024 * 1024  # 8 MB upload cap
 
 
@@ -110,9 +120,33 @@ def _verify_printer_token(request: Request) -> None:
         raise HTTPException(status_code=403, detail="Invalid printer token")
 
 
+def should_check_print_queue(
+    now_miami: datetime, *, now_ts: float, hint_until: float, last_check: float
+) -> bool:
+    """Decide whether a printer poll should query the database for queued jobs."""
+    if now_ts < hint_until:
+        return True  # this instance just queued a job, or the admin page is open
+    minutes = now_miami.hour * 60 + now_miami.minute
+    if DAILY_WINDOW_MINUTES[0] <= minutes < DAILY_WINDOW_MINUTES[1]:
+        return True  # the 7 a.m. ticket
+    if now_miami.minute % QUEUE_SWEEP_MINUTES == 0:
+        return True  # periodic sweep, for jobs queued on another instance
+    return now_ts - last_check >= QUEUE_SWEEP_MINUTES * 60
+
+
 def create_app(store: Club55Store | None = None) -> FastAPI:
     app = FastAPI(title="Club 55", docs_url=None, redoc_url=None)
     app.state.store = store
+    app.state.queue_hint_until = 0.0
+    app.state.last_queue_check = time.time()
+    app.state.last_printer_poll = ""
+
+    def _wake_print_queue() -> None:
+        app.state.queue_hint_until = time.time() + QUEUE_HINT_SECONDS
+
+    def _last_printer_poll(st: Club55Store) -> str:
+        # Polls that skip the database only update this instance's memory.
+        return max(app.state.last_printer_poll, st.get_meta("last_printer_poll", ""))
 
     def get_store() -> Club55Store:
         if app.state.store is None:
@@ -254,7 +288,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         return {
             "ok": True,
             "storage": "postgres" if st.is_postgres else "sqlite",
-            "last_printer_poll": st.get_meta("last_printer_poll", ""),
+            "last_printer_poll": _last_printer_poll(st),
         }
 
     # --- Public submission & live thermal preview ---
@@ -404,12 +438,13 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
     @app.get("/api/admin/state", dependencies=[Depends(_verify_admin)])
     def admin_state(request: Request) -> dict[str, Any]:
         st = get_store()
+        _wake_print_queue()  # someone is managing the queue; print their jobs promptly
         secret = _printer_secret()
         base = str(request.base_url).rstrip("/")
         epson_url = f"{base}/api/epson-print" + (f"?token={quote(secret, safe='')}" if secret else "")
         return {
             "storage": "postgres" if st.is_postgres else "sqlite",
-            "last_printer_poll": st.get_meta("last_printer_poll", ""),
+            "last_printer_poll": _last_printer_poll(st),
             "last_daily_dispatch_date": st.get_meta("last_daily_dispatch_date", ""),
             "epson_url": epson_url,
             "delivery_mode": delivery_mode(),
@@ -455,6 +490,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         tnum = st.next_ticket_number()
         img = _render_memory_ticket(mem, ticket_number=tnum, live_weather=True)
         w, h, b64 = image_to_epson_raster_b64(img)
+        _wake_print_queue()
         job = st.enqueue_print_job(
             memory_id=mem.id,
             label=f"Memory from {mem.name}",
@@ -510,6 +546,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
         )
         img = render_ticket_image(payload)
         w, h, b64 = image_to_epson_raster_b64(img)
+        _wake_print_queue()
         job = st.enqueue_print_job(
             memory_id="",
             label="Test print (Club 55 connected)",
@@ -521,6 +558,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
 
     @app.post("/api/admin/jobs/{job_id}/retry", dependencies=[Depends(_verify_admin)])
     def admin_retry_job(job_id: str) -> dict[str, Any]:
+        _wake_print_queue()
         if not get_store().retry_print_job(job_id):
             raise HTTPException(status_code=404, detail="Job not found")
         return {"ok": True}
@@ -540,6 +578,7 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             tnum = st.next_ticket_number()
             img = _render_memory_ticket(mem, ticket_number=tnum, live_weather=True)
             w, h, b64 = image_to_epson_raster_b64(img)
+            _wake_print_queue()
             job = st.enqueue_print_job(
                 memory_id=mem.id,
                 label=f"Daily {iso} · {mem.name}",
@@ -588,14 +627,17 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
     @app.post("/api/epson-print")
     async def epson_server_direct_print(request: Request) -> Response:
         _verify_printer_token(request)
-        st = get_store()
-        st.set_meta("last_printer_poll", datetime.now(MIAMI_TZ).isoformat())
+        now_miami = datetime.now(MIAMI_TZ)
+        now_ts = time.time()
+        app.state.last_printer_poll = now_miami.isoformat()
 
         raw_body = (await request.body()).decode("utf-8", errors="replace")
         form = {k: v[0] for k, v in parse_qs(raw_body, keep_blank_values=True).items()}
         conn_type = form.get("ConnectionType", "")
 
         if conn_type == "SetResponse":
+            st = get_store()
+            st.set_meta("last_printer_poll", app.state.last_printer_poll)
             resp_xml = form.get("ResponseFile", "")
             parsed = parse_set_response_xml(resp_xml)
             if parsed.job_id:
@@ -607,9 +649,20 @@ def create_app(store: Club55Store | None = None) -> FastAPI:
             return PlainTextResponse("", status_code=200, media_type="text/xml; charset=utf-8")
 
         if conn_type == "GetRequest" or not conn_type:
+            if not should_check_print_queue(
+                now_miami,
+                now_ts=now_ts,
+                hint_until=app.state.queue_hint_until,
+                last_check=app.state.last_queue_check,
+            ):
+                return PlainTextResponse("", status_code=200, media_type="text/xml; charset=utf-8")
+            app.state.last_queue_check = now_ts
+            st = get_store()
+            st.set_meta("last_printer_poll", app.state.last_printer_poll)
             job = st.claim_next_print_job()
             if not job:
                 return PlainTextResponse("", status_code=200, media_type="text/xml; charset=utf-8")
+            _wake_print_queue()  # more jobs may be right behind this one
             xml = build_print_request_xml(
                 job_id=job.id,
                 width=job.width,
