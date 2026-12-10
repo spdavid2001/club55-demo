@@ -8,7 +8,7 @@ The HTML is built for email clients: tables, inline styles, web-safe serif fonts
 and images sent as inline attachments (cid:) so nothing loads from the web.
 
 Sending uses Resend when RESEND_API_KEY is set, otherwise SMTP (SMTP_HOST,
-SMTP_PORT, SMTP_USER, SMTP_PASSWORD; a Gmail app password works).
+SMTP_PORT, SMTP_USER, SMTP_PASSWORD or SMTP_PASS; a Gmail app password works).
 """
 
 from __future__ import annotations
@@ -116,10 +116,14 @@ def email_sender() -> str:
     return os.environ.get("EMAIL_FROM", "").strip() or os.environ.get("SMTP_USER", "").strip()
 
 
+def _smtp_password() -> str:
+    return (os.environ.get("SMTP_PASSWORD", "") or os.environ.get("SMTP_PASS", "")).strip()
+
+
 def email_transport() -> str:
     if os.environ.get("RESEND_API_KEY", "").strip():
         return "resend"
-    if os.environ.get("SMTP_HOST", "").strip() and os.environ.get("SMTP_PASSWORD", "").strip():
+    if os.environ.get("SMTP_HOST", "").strip() and _smtp_password():
         return "smtp"
     return ""
 
@@ -575,7 +579,7 @@ def send_email(email: ComposedEmail, *, to: list[str] | None = None) -> dict:
     host = os.environ["SMTP_HOST"].strip()
     port = int(os.environ.get("SMTP_PORT", "465") or "465")
     user = os.environ.get("SMTP_USER", "").strip() or sender
-    password = os.environ["SMTP_PASSWORD"].strip()
+    password = _smtp_password()
     msg = build_mime(email, sender=sender, to=recipients)
     ctx = ssl.create_default_context()
     if port == 465:

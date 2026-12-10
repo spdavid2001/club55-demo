@@ -84,7 +84,7 @@ Environment variables (Vercel, production):
 | --- | --- |
 | `EMAIL_TO` | Recipient(s), comma separated |
 | `EMAIL_FROM` | Sender address (defaults to `SMTP_USER`) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | SMTP login. Gmail: `smtp.gmail.com`, `465`, the Gmail address, and an app password |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (or `SMTP_PASS`) | SMTP login. Gmail: `smtp.gmail.com`, `465`, the Gmail address, and an app password |
 | `RESEND_API_KEY` | Use Resend instead of SMTP (needs a verified domain to send to others) |
 | `RECIPIENT_NAME` | Name in the greeting, default `Daniel` |
 

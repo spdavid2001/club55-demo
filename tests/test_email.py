@@ -136,7 +136,7 @@ def test_email_delivery_flow(tmp_path: Path, monkeypatch):
 
 
 def test_send_email_requires_configuration(monkeypatch):
-    for k in ("RESEND_API_KEY", "SMTP_HOST", "SMTP_PASSWORD", "EMAIL_FROM", "SMTP_USER", "EMAIL_TO"):
+    for k in ("RESEND_API_KEY", "SMTP_HOST", "SMTP_PASSWORD", "SMTP_PASS", "EMAIL_FROM", "SMTP_USER", "EMAIL_TO"):
         monkeypatch.delenv(k, raising=False)
     assert not mailer.email_configured()
     try:
